@@ -1,0 +1,193 @@
+{% extends "base.html" %}
+
+{% block title %}Task Manager - InterviewPrep Pro{% endblock %}
+
+{% block header_title %}Task Manager{% endblock %}
+
+{% block content %}
+<div class="row g-4 animate-fade-in">
+    <!-- Left Column: Add Task Form -->
+    <div class="col-lg-4">
+        <div class="custom-card sticky-top" style="top: 90px; z-index: 10;">
+            <h5 class="fw-bold mb-3"><i class="bi bi-plus-circle-fill text-primary-custom me-2"></i>Create Custom Task</h5>
+            
+            <form action="{{ url_for('add_task') }}" method="POST">
+                <div class="mb-3">
+                    <label for="title" class="form-label fw-medium">Task Title</label>
+                    <input type="text" class="form-control" id="title" name="title" placeholder="e.g. Learn decorator internals" required 
+                           style="border-color: var(--border-color); background-color: var(--bg-secondary); color: var(--text-primary);">
+                </div>
+                
+                <div class="mb-3">
+                    <label for="description" class="form-label fw-medium">Description (Optional)</label>
+                    <textarea class="form-control" id="description" name="description" rows="3" placeholder="Additional details or links..." 
+                              style="border-color: var(--border-color); background-color: var(--bg-secondary); color: var(--text-primary);"></textarea>
+                </div>
+                
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label for="priority" class="form-label fw-medium">Priority</label>
+                        <select class="form-select" id="priority" name="priority" required 
+                                style="border-color: var(--border-color); background-color: var(--bg-secondary); color: var(--text-primary);">
+                            <option value="High">High</option>
+                            <option value="Medium" selected>Medium</option>
+                            <option value="Low">Low</option>
+                        </select>
+                    </div>
+                    
+                    <div class="col-md-6 mb-3">
+                        <label for="deadline" class="form-label fw-medium">Deadline</label>
+                        <input type="date" class="form-control" id="deadline" name="deadline" 
+                               style="border-color: var(--border-color); background-color: var(--bg-secondary); color: var(--text-primary);">
+                    </div>
+                </div>
+                
+                <button type="submit" class="btn btn-primary-custom w-100 mt-2">
+                    <i class="bi bi-plus"></i> Add Task
+                </button>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Right Column: Task List and Filters -->
+    <div class="col-lg-8">
+        <div class="custom-card">
+            <!-- Filter Toolbar -->
+            <div class="row g-2 mb-4">
+                <div class="col-md-4">
+                    <div class="input-group">
+                        <span class="input-group-text bg-transparent text-secondary" style="border-color: var(--border-color);"><i class="bi bi-search"></i></span>
+                        <input type="text" class="form-control" id="task-search" placeholder="Search tasks..." 
+                               style="border-color: var(--border-color); background-color: var(--bg-secondary); color: var(--text-primary);">
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <select class="form-select" id="filter-status" style="border-color: var(--border-color); background-color: var(--bg-secondary); color: var(--text-primary);">
+                        <option value="all">All Statuses</option>
+                        <option value="pending" selected>Pending Tasks</option>
+                        <option value="completed">Completed Tasks</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <select class="form-select" id="filter-priority" style="border-color: var(--border-color); background-color: var(--bg-secondary); color: var(--text-primary);">
+                        <option value="all">All Priorities</option>
+                        <option value="High">High Priority</option>
+                        <option value="Medium">Medium Priority</option>
+                        <option value="Low">Low Priority</option>
+                    </select>
+                </div>
+            </div>
+            
+            <!-- Task Items Board -->
+            <div id="tasks-container">
+                {% if tasks %}
+                    {% for task in tasks %}
+                    <div class="task-card border rounded p-3 mb-3 d-flex justify-content-between align-items-center animate-fade-in" 
+                         data-status="{% if task.is_completed %}completed{% else %}pending{% endif %}" 
+                         data-priority="{{ task.priority }}" 
+                         data-search="{{ task.title.lower() }} {{ task.description.lower() if task.description else '' }}"
+                         style="background-color: var(--bg-secondary); border-color: var(--border-color) !important;">
+                        
+                        <div class="d-flex align-items-center text-truncate me-3">
+                            <form action="{{ url_for('toggle_task', task_id=task.id) }}" method="POST" class="me-3">
+                                <button type="submit" class="btn btn-link p-0 text-secondary" style="font-size: 1.35rem;" data-bs-toggle="tooltip" title="Toggle status">
+                                    <i class="bi {% if task.is_completed %}bi-check-circle-fill text-success{% else %}bi-circle text-muted{% endif %}"></i>
+                                </button>
+                            </form>
+                            <div class="text-truncate">
+                                <h6 class="mb-1 fw-bold text-truncate {% if task.is_completed %}text-decoration-line-through text-muted{% endif %}" style="font-size: 0.95rem;">
+                                    {{ task.title }}
+                                </h6>
+                                <p class="mb-0 text-secondary text-truncate-2 {% if task.is_completed %}text-decoration-line-through text-muted-custom{% endif %}" style="font-size: 0.82rem; line-height: 1.4;">
+                                    {{ task.description or 'No description provided' }}
+                                </p>
+                                {% if task.deadline %}
+                                <small class="text-secondary d-block mt-1" style="font-size: 0.75rem;">
+                                    <i class="bi bi-calendar-event me-1"></i> Deadline: {{ task.deadline.strftime('%d %b, %Y') }}
+                                </small>
+                                {% endif %}
+                            </div>
+                        </div>
+                        
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="badge badge-priority priority-{{ task.priority.lower() }}">{{ task.priority }}</span>
+                            
+                            <!-- Delete Button Trigger -->
+                            <form action="{{ url_for('delete_task', task_id=task.id) }}" method="POST" onsubmit="return confirm('Delete this task?');">
+                                <button type="submit" class="btn btn-outline-danger btn-sm border-0">
+                                    <i class="bi bi-trash3-fill"></i>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="text-center py-5 text-secondary" id="no-tasks-msg">
+                        <i class="bi bi-clipboard-x text-muted" style="font-size: 3rem;"></i>
+                        <p class="mb-0 mt-3">No tasks found. Create one using the form on the left!</p>
+                    </div>
+                {% endif %}
+                
+                <!-- Helper No Results Message -->
+                <div class="text-center py-5 text-secondary d-none" id="no-filtered-msg">
+                    <i class="bi bi-search text-muted" style="font-size: 3rem;"></i>
+                    <p class="mb-0 mt-3">No tasks match your filter parameters.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const searchInput = document.getElementById('task-search');
+        const filterStatus = document.getElementById('filter-status');
+        const filterPriority = document.getElementById('filter-priority');
+        const taskCards = document.querySelectorAll('.task-card');
+        const noFilteredMsg = document.getElementById('no-filtered-msg');
+        const noTasksMsg = document.getElementById('no-tasks-msg');
+        
+        function applyFilters() {
+            const query = searchInput.value.toLowerCase();
+            const status = filterStatus.value;
+            const priority = filterPriority.value;
+            let visibleCount = 0;
+            
+            taskCards.forEach(card => {
+                const cardStatus = card.getAttribute('data-status');
+                const cardPriority = card.getAttribute('data-priority');
+                const cardSearch = card.getAttribute('data-search');
+                
+                const matchesSearch = cardSearch.includes(query);
+                const matchesStatus = (status === 'all' || cardStatus === status);
+                const matchesPriority = (priority === 'all' || cardPriority === priority);
+                
+                if (matchesSearch && matchesStatus && matchesPriority) {
+                    card.classList.remove('d-none');
+                    visibleCount++;
+                } else {
+                    card.classList.add('d-none');
+                }
+            });
+            
+            // Toggle no results banner
+            if (taskCards.length > 0) {
+                if (visibleCount === 0) {
+                    noFilteredMsg.classList.remove('d-none');
+                } else {
+                    noFilteredMsg.classList.add('d-none');
+                }
+            }
+        }
+        
+        searchInput.addEventListener('input', applyFilters);
+        filterStatus.addEventListener('change', applyFilters);
+        filterPriority.addEventListener('change', applyFilters);
+        
+        // Initial run to respect the default "Pending Tasks" option
+        applyFilters();
+    });
+</script>
+{% endblock %}

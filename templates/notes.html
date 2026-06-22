@@ -1,0 +1,203 @@
+{% extends "base.html" %}
+
+{% block title %}My Notes - InterviewPrep Pro{% endblock %}
+
+{% block header_title %}Notes Management{% endblock %}
+
+{% block content %}
+<div class="row g-4 animate-fade-in">
+    <!-- Left Column: Add Note Form -->
+    <div class="col-lg-4">
+        <div class="custom-card sticky-top" style="top: 90px; z-index: 10;">
+            <h5 class="fw-bold mb-3"><i class="bi bi-journal-plus text-primary-custom me-2"></i>Create New Note</h5>
+            
+            <form action="{{ url_for('add_note') }}" method="POST">
+                <div class="mb-3">
+                    <label for="title" class="form-label fw-medium">Note Title</label>
+                    <input type="text" class="form-control" id="title" name="title" placeholder="e.g. List comprehension syntax" required 
+                           style="border-color: var(--border-color); background-color: var(--bg-secondary); color: var(--text-primary);">
+                </div>
+                
+                <div class="mb-3">
+                    <label for="category" class="form-label fw-medium">Category</label>
+                    <select class="form-select" id="category" name="category" required 
+                            style="border-color: var(--border-color); background-color: var(--bg-secondary); color: var(--text-primary);">
+                        <option value="General" selected>General</option>
+                        <option value="Python">Python</option>
+                        <option value="SQL">SQL</option>
+                        <option value="Flask">Flask</option>
+                        <option value="Frontend">Frontend</option>
+                    </select>
+                </div>
+                
+                <div class="mb-3">
+                    <label for="content" class="form-label fw-medium">Content / Details</label>
+                    <textarea class="form-control" id="content" name="content" rows="6" placeholder="Write down key snippets or definitions..." required 
+                              style="border-color: var(--border-color); background-color: var(--bg-secondary); color: var(--text-primary);"></textarea>
+                </div>
+                
+                <button type="submit" class="btn btn-primary-custom w-100 mt-2">
+                    <i class="bi bi-file-earmark-plus"></i> Save Note
+                </button>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Right Column: Notes Grid and Filters -->
+    <div class="col-lg-8">
+        <div class="custom-card">
+            <div class="row g-2 mb-4">
+                <div class="col-md-6">
+                    <div class="input-group">
+                        <span class="input-group-text bg-transparent text-secondary" style="border-color: var(--border-color);"><i class="bi bi-search"></i></span>
+                        <input type="text" class="form-control" id="note-search" placeholder="Search notes by keyword..." 
+                               style="border-color: var(--border-color); background-color: var(--bg-secondary); color: var(--text-primary);">
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <select class="form-select" id="filter-category" style="border-color: var(--border-color); background-color: var(--bg-secondary); color: var(--text-primary);">
+                        <option value="all">All Categories</option>
+                        <option value="General">General</option>
+                        <option value="Python">Python</option>
+                        <option value="SQL">SQL</option>
+                        <option value="Flask">Flask</option>
+                        <option value="Frontend">Frontend</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div class="notes-grid" id="notes-container">
+                {% if notes %}
+                    {% for note in notes %}
+                    <div class="note-card animate-fade-in" 
+                         data-category="{{ note.category }}" 
+                         data-search="{{ note.title.lower() }} {{ note.content.lower() }}">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <span class="badge bg-primary-subtle text-primary-custom" style="font-size: 0.75rem;">{{ note.category }}</span>
+                            <div class="d-flex gap-1">
+                                <!-- Edit trigger (Modal popup) -->
+                                <button type="button" class="btn btn-link p-0 text-secondary" data-bs-toggle="modal" data-bs-target="#editNoteModal{{ note.id }}">
+                                    <i class="bi bi-pencil-square" style="font-size: 0.95rem;"></i>
+                                </button>
+                                
+                                <!-- Delete trigger -->
+                                <form action="{{ url_for('delete_note', note_id=note.id) }}" method="POST" onsubmit="return confirm('Delete this note?');">
+                                    <button type="submit" class="btn btn-link p-0 text-danger-custom" style="color: var(--danger); border: none; background: none;">
+                                        <i class="bi bi-trash" style="font-size: 0.95rem;"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                        
+                        <h6 class="fw-bold text-truncate mb-2">{{ note.title }}</h6>
+                        <div class="note-card-body mb-2 scrollbar-thin">
+                            <p class="mb-0 text-secondary" style="white-space: pre-wrap; font-size: 0.85rem; line-height: 1.4;">{{ note.content }}</p>
+                        </div>
+                        <small class="text-secondary mt-auto" style="font-size: 0.7rem;">
+                            Last modified: {{ note.updated_at.strftime('%d %b, %I:%M %p') }}
+                        </small>
+                    </div>
+
+                    <!-- Edit Note Modal -->
+                    <div class="modal fade" id="editNoteModal{{ note.id }}" tabindex="-1" aria-labelledby="editNoteModalLabel{{ note.id }}" aria-hidden="true">
+                        <div class="modal-dialog">
+                            <div class="modal-content" style="background-color: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: var(--border-radius);">
+                                <form action="{{ url_for('edit_note', note_id=note.id) }}" method="POST">
+                                    <div class="modal-header border-bottom-0">
+                                        <h5 class="modal-title fw-bold" id="editNoteModalLabel{{ note.id }}"><i class="bi bi-pencil-square text-primary-custom me-2"></i>Edit Note</h5>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" style="filter: var(--bs-close-white);"></button>
+                                    </div>
+                                    <div class="modal-body">
+                                        <div class="mb-3">
+                                            <label for="edit-title{{ note.id }}" class="form-label fw-medium">Note Title</label>
+                                            <input type="text" class="form-control" id="edit-title{{ note.id }}" name="title" value="{{ note.title }}" required 
+                                                   style="border-color: var(--border-color); background-color: var(--bg-primary); color: var(--text-primary);">
+                                        </div>
+                                        
+                                        <div class="mb-3">
+                                            <label for="edit-category{{ note.id }}" class="form-label fw-medium">Category</label>
+                                            <select class="form-select" id="edit-category{{ note.id }}" name="category" required 
+                                                    style="border-color: var(--border-color); background-color: var(--bg-primary); color: var(--text-primary);">
+                                                <option value="General" {% if note.category == 'General' %}selected{% endif %}>General</option>
+                                                <option value="Python" {% if note.category == 'Python' %}selected{% endif %}>Python</option>
+                                                <option value="SQL" {% if note.category == 'SQL' %}selected{% endif %}>SQL</option>
+                                                <option value="Flask" {% if note.category == 'Flask' %}selected{% endif %}>Flask</option>
+                                                <option value="Frontend" {% if note.category == 'Frontend' %}selected{% endif %}>Frontend</option>
+                                            </select>
+                                        </div>
+                                        
+                                        <div class="mb-3">
+                                            <label for="edit-content{{ note.id }}" class="form-label fw-medium">Content / Details</label>
+                                            <textarea class="form-control" id="edit-content{{ note.id }}" name="content" rows="6" required 
+                                                      style="border-color: var(--border-color); background-color: var(--bg-primary); color: var(--text-primary);">{{ note.content }}</textarea>
+                                        </div>
+                                    </div>
+                                    <div class="modal-footer border-top-0">
+                                        <button type="button" class="btn btn-secondary-custom" data-bs-dismiss="modal">Cancel</button>
+                                        <button type="submit" class="btn btn-primary-custom">Save Changes</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="text-center py-5 text-secondary w-100" id="no-notes-msg">
+                        <i class="bi bi-journal-x text-muted" style="font-size: 3rem;"></i>
+                        <p class="mb-0 mt-3">No study notes found. Create your first note on the left!</p>
+                    </div>
+                {% endif %}
+                
+                <!-- Helper No Filter Matches Message -->
+                <div class="text-center py-5 text-secondary d-none w-100" id="no-filtered-notes-msg">
+                    <i class="bi bi-search text-muted" style="font-size: 3rem;"></i>
+                    <p class="mb-0 mt-3">No notes match your filters.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const searchInput = document.getElementById('note-search');
+        const filterCategory = document.getElementById('filter-category');
+        const noteCards = document.querySelectorAll('.note-card');
+        const noFilteredMsg = document.getElementById('no-filtered-notes-msg');
+        
+        function applyFilters() {
+            const query = searchInput.value.toLowerCase();
+            const category = filterCategory.value;
+            let visibleCount = 0;
+            
+            noteCards.forEach(card => {
+                const cardCategory = card.getAttribute('data-category');
+                const cardSearch = card.getAttribute('data-search');
+                
+                const matchesSearch = cardSearch.includes(query);
+                const matchesCategory = (category === 'all' || cardCategory === category);
+                
+                if (matchesSearch && matchesCategory) {
+                    card.classList.remove('d-none');
+                    visibleCount++;
+                } else {
+                    card.classList.add('d-none');
+                }
+            });
+            
+            if (noteCards.length > 0) {
+                if (visibleCount === 0) {
+                    noFilteredMsg.classList.remove('d-none');
+                } else {
+                    noFilteredMsg.classList.add('d-none');
+                }
+            }
+        }
+        
+        searchInput.addEventListener('input', applyFilters);
+        filterCategory.addEventListener('change', applyFilters);
+    });
+</script>
+{% endblock %}

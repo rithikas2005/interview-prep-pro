@@ -1,0 +1,1782 @@
+{% extends "base.html" %}
+
+{% block title %}Challenges Faced - InterviewPrep Pro{% endblock %}
+
+{% block header_title %}Challenges Faced{% endblock %}
+
+{% block styles %}
+<style>
+    .category-card {
+        cursor: pointer;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        border: 1px solid var(--border-color);
+        background-color: var(--bg-secondary);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+    }
+    .category-card:hover {
+        transform: translateY(-8px);
+        box-shadow: var(--card-shadow-hover);
+        border-color: var(--accent-color) !important;
+    }
+    
+    .question-card {
+        background-color: var(--bg-secondary);
+        border: 1px solid var(--border-color);
+        border-radius: var(--border-radius);
+        padding: 1.5rem;
+        box-shadow: var(--card-shadow);
+        margin-bottom: 1.5rem;
+        transition: all 0.2s ease;
+    }
+    
+    .option-item {
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        padding: 0.75rem 1rem;
+        margin-bottom: 0.6rem;
+        cursor: pointer;
+        transition: all 0.2s;
+        background-color: var(--bg-primary);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        user-select: none;
+    }
+    .option-item:hover {
+        background-color: var(--bg-tertiary);
+        border-color: var(--text-muted);
+    }
+    
+    .option-item.selected {
+        background-color: rgba(var(--accent-rgb), 0.08);
+        border-color: var(--accent-color);
+        color: var(--text-primary);
+        font-weight: 500;
+    }
+    
+    .option-item.correct {
+        background-color: rgba(16, 185, 129, 0.1) !important;
+        border-color: var(--success) !important;
+        color: var(--success) !important;
+        opacity: 1 !important;
+        font-weight: 500;
+    }
+    
+    .option-item.incorrect {
+        background-color: rgba(239, 68, 68, 0.1) !important;
+        border-color: var(--danger) !important;
+        color: var(--danger) !important;
+        opacity: 1 !important;
+        font-weight: 500;
+    }
+    
+    .btn-category-back {
+        font-size: 0.95rem;
+        color: var(--accent-color);
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        font-weight: 500;
+        transition: all 0.2s;
+    }
+    .btn-category-back:hover {
+        color: var(--accent-hover);
+        transform: translateX(-4px);
+    }
+    
+    .badge-interactive {
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        cursor: default;
+        display: inline-block;
+    }
+    .badge-interactive:hover {
+        transform: scale(1.08) translateY(-2px);
+        box-shadow: 0 4px 12px rgba(var(--accent-rgb), 0.2);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-3">
+    <!-- 1. Category Selection View -->
+    <div id="category-view" class="animate-fade-in">
+        <div class="text-center mb-5" id="selector-header">
+            <h2 class="display-5 fw-bold mb-2" style="font-family: var(--font-heading);">Practice Coding Challenges</h2>
+            <p class="text-secondary fs-5 col-lg-8 mx-auto">Analyze your conceptual understanding and execution skills. Choose a challenge track below to begin.</p>
+        </div>
+
+        <div class="row g-4 justify-content-center mb-5" id="category-row">
+            <div class="col-md-4">
+                <div class="custom-card category-card p-4 text-center h-100" onclick="selectCategory('sql')" id="card-sql">
+                    <div class="card-icon mx-auto mb-3" style="font-size: 2.2rem;">
+                        <i class="bi bi-database-fill-gear"></i>
+                    </div>
+                    <h4 class="fw-bold mb-2">Practice SQL Joins</h4>
+                    <p class="text-secondary small mb-0">Master INNER, LEFT, RIGHT, FULL OUTER, and CROSS joins with real-world query logic.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="custom-card category-card p-4 text-center h-100" onclick="selectCategory('python')" id="card-python">
+                    <div class="card-icon mx-auto mb-3" style="font-size: 2.2rem;">
+                        <i class="bi bi-filetype-py"></i>
+                    </div>
+                    <h4 class="fw-bold mb-2">Python Algorithm Scripts</h4>
+                    <p class="text-secondary small mb-0">Test your skills in search/sort algorithms, list comprehensions, recursion, and core concepts.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="custom-card category-card p-4 text-center h-100" onclick="selectCategory('dsa')" id="card-dsa">
+                    <div class="card-icon mx-auto mb-3" style="font-size: 2.2rem;">
+                        <i class="bi bi-diagram-3-fill"></i>
+                    </div>
+                    <h4 class="fw-bold mb-2">DS Implementations</h4>
+                    <p class="text-secondary small mb-0">Validate your knowledge on stacks, queues, trees, AVL trees, hash maps, and min-heaps.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. Difficulty Selection View (Landscape layout) -->
+    <div id="difficulty-view" class="d-none animate-fade-in">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <a href="javascript:void(0)" class="btn-category-back" onclick="backToCategories()">
+                <i class="bi bi-arrow-left me-2"></i>Back to Tracks
+            </a>
+            <span class="badge bg-primary-custom px-3 py-2" id="difficulty-category-badge" style="font-size: 0.9rem;">Category</span>
+        </div>
+
+        <div class="text-center mb-5">
+            <h2 class="display-6 fw-bold mb-2" id="difficulty-header-title">Select Difficulty Level</h2>
+            <p class="text-secondary fs-5">Choose a level of difficulty for your interview assessment.</p>
+        </div>
+
+        <div class="row g-4 justify-content-center mb-5">
+            <div class="col-md-4">
+                <div class="custom-card category-card p-4 text-center h-100" onclick="startQuiz('easy')" id="card-easy">
+                    <div class="card-icon mx-auto mb-3" style="font-size: 2.2rem; background-color: rgba(25, 135, 84, 0.1); color: var(--success);">
+                        <i class="bi bi-shield-check"></i>
+                    </div>
+                    <h4 class="fw-bold text-success mb-2">Easy</h4>
+                    <p class="text-secondary small mb-0">Test core fundamentals, simple syntax operations, and basic definitions.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="custom-card category-card p-4 text-center h-100" onclick="startQuiz('medium')" id="card-medium">
+                    <div class="card-icon mx-auto mb-3" style="font-size: 2.2rem; background-color: rgba(255, 193, 7, 0.1); color: var(--warning);">
+                        <i class="bi bi-shield-slash"></i>
+                    </div>
+                    <h4 class="fw-bold text-warning mb-2">Medium</h4>
+                    <p class="text-secondary small mb-0">Validate intermediate execution patterns, self-relations, and typical complexity loops.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="custom-card category-card p-4 text-center h-100" onclick="startQuiz('hard')" id="card-hard">
+                    <div class="card-icon mx-auto mb-3" style="font-size: 2.2rem; background-color: rgba(220, 53, 69, 0.1); color: var(--danger);">
+                        <i class="bi bi-shield-exclamation"></i>
+                    </div>
+                    <h4 class="fw-bold text-danger mb-2">Hard</h4>
+                    <p class="text-secondary small mb-0">Evaluate system-level behaviors, self-balancing mechanics, and complex optimizations.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. Active Quiz View -->
+    <div id="quiz-view" class="d-none animate-fade-in">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <a href="javascript:void(0)" class="btn-category-back" onclick="backToDifficulty()">
+                <i class="bi bi-arrow-left me-2"></i>Back to Difficulty
+            </a>
+            <span class="badge bg-primary-custom px-3 py-2 badge-interactive" id="quiz-category-badge" style="font-size: 0.9rem;">Category</span>
+        </div>
+
+        <h3 class="fw-bold mb-4" id="quiz-title-heading">Practice Mode</h3>
+
+        <!-- Dynamic Questions List -->
+        <div id="questions-list"></div>
+
+        <!-- Centered Evaluate Button -->
+        <div class="text-center mt-5 mb-5" id="evaluate-btn-container">
+            <button class="btn btn-primary-custom btn-lg px-5 py-3 shadow" id="btn-evaluate" onclick="evaluateQuiz()">
+                <i class="bi bi-patch-check me-2"></i>Evaluate Answers
+            </button>
+        </div>
+    </div>
+
+    <!-- 4. Quiz Results View -->
+    <div id="results-view" class="d-none animate-fade-in">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <a href="javascript:void(0)" class="btn-category-back" onclick="resetToCategories()">
+                <i class="bi bi-arrow-left me-2"></i>Back to Tracks
+            </a>
+            <span class="badge bg-success px-3 py-2 badge-interactive" id="results-category-badge" style="font-size: 0.9rem;">Category Results</span>
+        </div>
+
+        <h3 class="fw-bold mb-4" id="results-title-heading">Evaluation Report</h3>
+
+        <!-- Score Presentation Card -->
+        <div id="score-result-card" class="custom-card p-4 mb-5 text-center shadow-lg" style="background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.05), rgba(var(--accent-rgb), 0.01)); border: 2px solid var(--accent-color);">
+            <div class="card-icon mx-auto mb-3" style="width: 60px; height: 60px; font-size: 2rem;">
+                <i class="bi bi-patch-check-fill text-success" id="result-icon"></i>
+            </div>
+            <h4 class="fw-bold mb-1" id="result-title">Quiz Completed!</h4>
+            <p class="text-secondary mb-3">Here is your capability profile summary.</p>
+            <div class="display-4 fw-bold text-primary-custom mb-3" id="result-score">12 / 15</div>
+            <div class="progress progress-bar-custom mx-auto mb-3" style="max-width: 400px; height: 12px;">
+                <div class="progress-bar bg-success" id="result-progress" role="progressbar" style="width: 80%"></div>
+            </div>
+            
+            <!-- Motivation Quote Box (visible when score is low) -->
+            <div id="motivation-quote-box" class="mt-3 p-3 bg-body-tertiary rounded border d-none mx-auto" style="max-width: 500px;">
+                <span class="text-secondary font-monospace small d-block mb-1"><i class="bi bi-chat-quote-fill me-1 text-warning"></i> MOTIVATION</span>
+                <p class="mb-0 text-dark-emphasis fw-medium" id="motivation-quote" style="font-style: italic;"></p>
+            </div>
+
+            <!-- Centered Finish Button -->
+            <div class="text-center mt-4">
+                <button class="btn btn-primary-custom px-5 py-2.5 shadow" onclick="resetToCategories()">Finish</button>
+            </div>
+        </div>
+
+        <!-- Static review of all questions top to bottom -->
+        <div id="results-questions-list"></div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // 135 Premium MCQ Questions (15 per track-difficulty combination)
+    const mcqQuestions = {
+        sql: {
+            easy: [
+                {
+                    q: "What type of join returns all rows from the left table, and matching rows from the right table?",
+                    options: ["INNER JOIN", "LEFT JOIN", "RIGHT JOIN", "FULL OUTER JOIN"],
+                    correct: 1,
+                    explanation: "A LEFT JOIN returns all records from the left table, and the matched records from the right table. If there is no match, NULL is returned for columns from the right table."
+                },
+                {
+                    q: "Which SQL join yields a Cartesian product of both tables?",
+                    options: ["INNER JOIN", "LEFT JOIN", "CROSS JOIN", "SELF JOIN"],
+                    correct: 2,
+                    explanation: "CROSS JOIN produces a result set which is the number of rows in the first table multiplied by the number of rows in the second table."
+                },
+                {
+                    q: "What is true about an INNER JOIN?",
+                    options: [
+                        "It returns all records when there is a match in either table",
+                        "It returns only records that have matching values in both tables",
+                        "It returns all records from the left table always",
+                        "It is used to join a table with itself"
+                    ],
+                    correct: 1,
+                    explanation: "INNER JOIN selects records that have matching values in both tables."
+                },
+                {
+                    q: "What value is filled in columns from the right table when a LEFT JOIN finds no matching row?",
+                    options: ["0", "Empty String", "NULL", "NaN"],
+                    correct: 2,
+                    explanation: "In a LEFT JOIN, if there are no matching rows in the right table, columns from the right table will contain NULL."
+                },
+                {
+                    q: "What does FULL JOIN stand for in standard SQL terms?",
+                    options: ["Full Inner Join", "Full Outer Join", "Cross Product Join", "Complete Join"],
+                    correct: 1,
+                    explanation: "FULL JOIN acts as a FULL OUTER JOIN, combining matching rows and unmatched rows from both tables."
+                },
+                {
+                    q: "Which statement is true about a standard ON clause in a join query?",
+                    options: [
+                        "It is completely optional in INNER JOIN queries",
+                        "It defines the join condition mapping columns between tables",
+                        "It is used to filter records like the WHERE clause only",
+                        "It must reference primary keys only"
+                    ],
+                    correct: 1,
+                    explanation: "The ON clause defines the join condition mapping columns between the tables."
+                },
+                {
+                    q: "Which join returns only rows where a matching key is found in both tables?",
+                    options: ["LEFT JOIN", "RIGHT JOIN", "CROSS JOIN", "INNER JOIN"],
+                    correct: 3,
+                    explanation: "INNER JOIN yields only the intersection of records matching keys in both tables."
+                },
+                {
+                    q: "In an SQL query, what does SELECT * FROM A CROSS JOIN B return?",
+                    options: [
+                        "A compilation error",
+                        "A cartesian product of rows from A and B",
+                        "Matches based on identical column names",
+                        "No rows if the tables have different keys"
+                    ],
+                    correct: 1,
+                    explanation: "CROSS JOIN returns the Cartesian product (all combinations of rows) from table A and B."
+                },
+                {
+                    q: "What happens in a RIGHT JOIN if there is no match in the left table?",
+                    options: [
+                        "No rows are returned",
+                        "Rows from the right table are returned with NULLs in the left table's columns",
+                        "A database deadlock occurs",
+                        "It defaults to an INNER JOIN"
+                    ],
+                    correct: 1,
+                    explanation: "A RIGHT JOIN returns all rows from the right table, and NULLs for mismatched rows from the left table."
+                },
+                {
+                    q: "What keyword is optional in 'LEFT OUTER JOIN'?",
+                    options: ["LEFT", "OUTER", "JOIN", "None of these"],
+                    correct: 1,
+                    explanation: "The 'OUTER' keyword is optional. 'LEFT JOIN' and 'LEFT OUTER JOIN' behave identically."
+                },
+                {
+                    q: "How many tables can be joined in a single SQL SELECT query?",
+                    options: ["Max 2", "Max 10", "Depends on database limits, but multiple joins can be chained", "Exactly 1"],
+                    correct: 2,
+                    explanation: "You can chain multiple JOIN clauses to join three, four, or more tables together."
+                },
+                {
+                    q: "What represents a self-join in SQL?",
+                    options: [
+                        "Joining two tables with matching column types",
+                        "Joining a table with itself using distinct alias names",
+                        "Merging two columns in the same row",
+                        "Applying a join within a custom database trigger"
+                    ],
+                    correct: 1,
+                    explanation: "A self-join is a standard join that links a table back to itself using aliases."
+                },
+                {
+                    q: "If Table A has 3 columns and Table B has 4 columns, a SELECT * join will yield how many columns?",
+                    options: ["3", "4", "7", "12"],
+                    correct: 2,
+                    explanation: "SELECT * retrieves all columns from both tables, yielding 3 + 4 = 7 columns."
+                },
+                {
+                    q: "Which join type does not require an ON matching condition?",
+                    options: ["INNER JOIN", "CROSS JOIN", "LEFT JOIN", "RIGHT JOIN"],
+                    correct: 1,
+                    explanation: "CROSS JOIN yields a cartesian product of combinations, requiring no ON condition."
+                },
+                {
+                    q: "What query syntax represents an implicit join in standard SQL?",
+                    options: [
+                        "SELECT * FROM table1 LEFT table2",
+                        "SELECT * FROM table1, table2 WHERE condition",
+                        "SELECT * FROM table1 JOIN table2 ON condition",
+                        "SELECT * FROM table1 MERGE table2"
+                    ],
+                    correct: 1,
+                    explanation: "Listing tables separated by commas in the FROM clause acts as an implicit join (or CROSS JOIN), applying filters in the WHERE clause."
+                }
+            ],
+            medium: [
+                {
+                    q: "In a self-join, what must be used to distinguish the two instances of the same table?",
+                    options: ["Different schema names", "Table aliases", "Stored procedures", "Distinct primary keys"],
+                    correct: 1,
+                    explanation: "Table aliases (e.g., e1 and e2) are required to differentiate the two instances of the table in a self-join."
+                },
+                {
+                    q: "What is the difference between filtering in the ON clause vs the WHERE clause of a LEFT JOIN?",
+                    options: [
+                        "There is no difference in execution or results",
+                        "Filtering in ON applies before joining; filtering in WHERE applies to the final result set (potentially converting it to an INNER JOIN)",
+                        "WHERE runs faster than ON always",
+                        "ON is only used for primary keys; WHERE is used for non-keys"
+                    ],
+                    correct: 1,
+                    explanation: "ON filters matching rows before joining. Filtering in WHERE filters the final result set, which can eliminate NULLs and act as an implicit INNER JOIN."
+                },
+                {
+                    q: "Which strategy is standard to simulate a FULL OUTER JOIN in databases that do not support it natively (like MySQL)?",
+                    options: [
+                        "Taking the UNION of a LEFT JOIN and a RIGHT JOIN",
+                        "Chaining CROSS JOIN and INNER JOIN",
+                        "Using subqueries with CROSS APPLY",
+                        "Doing two separate queries and merging them in Excel"
+                    ],
+                    correct: 0,
+                    explanation: "Taking the UNION of a LEFT JOIN and a RIGHT JOIN combines the results of both, replicating a FULL OUTER JOIN."
+                },
+                {
+                    q: "How do you exclude matching records in a LEFT JOIN to find records in A that do not exist in B?",
+                    options: [
+                        "Use JOIN ON A.key != B.key",
+                        "Add a WHERE B.key IS NULL clause",
+                        "Add a WHERE B.key IS NOT NULL clause",
+                        "Use a CROSS JOIN with WHERE A.key = B.key"
+                    ],
+                    correct: 1,
+                    explanation: "A LEFT JOIN with WHERE B.key IS NULL isolates records in the left table that have no matches in the right table."
+                },
+                {
+                    q: "If Table A has 5 rows and Table B has 10 rows, how many rows are returned by a CROSS JOIN?",
+                    options: ["15", "50", "10", "5"],
+                    correct: 1,
+                    explanation: "A CROSS JOIN yields the Cartesian product, returning 5 * 10 = 50 rows."
+                },
+                {
+                    q: "How do you chain joins to merge tables A, B, and C in a single query?",
+                    options: [
+                        "SELECT * FROM A, B, C",
+                        "SELECT * FROM A JOIN B ON A.id = B.id JOIN C ON B.id = C.id",
+                        "SELECT * FROM A JOIN B ON A.id = B.id AND B.id = C.id",
+                        "SELECT * FROM A INNER JOIN B INNER JOIN C"
+                    ],
+                    correct: 1,
+                    explanation: "JOIN clauses can be chained sequentially: A joins with B, and the resulting set joins with C."
+                },
+                {
+                    q: "What is the primary function of the USING clause in a SQL JOIN?",
+                    options: [
+                        "To force index usage",
+                        "To join on columns that share the exact same name across both tables",
+                        "To select which table's column values should be returned",
+                        "To aggregate rows dynamically"
+                    ],
+                    correct: 1,
+                    explanation: "The USING(column) clause serves as a shorthand for ON table1.column = table2.column when the columns have the same name."
+                },
+                {
+                    q: "Which join runs fastest when matching rows on indexed columns?",
+                    options: ["CROSS JOIN", "FULL JOIN", "INNER JOIN", "All have identical speeds"],
+                    correct: 2,
+                    explanation: "INNER JOIN on indexed columns runs fastest because it only scans matches, utilizing B-tree lookups instead of scanning whole tables."
+                },
+                {
+                    q: "What results from a self-join query designed to find manager names when employee and manager IDs are in the same table?",
+                    options: [
+                        "An infinite loop error",
+                        "A relational hierarchy mapping each employee to their manager",
+                        "All employee names concatenated",
+                        "Only employees who are not managers"
+                    ],
+                    correct: 1,
+                    explanation: "Joining the employee table to itself on manager_id = employee_id links employees with their manager's row info."
+                },
+                {
+                    q: "Can you perform a join on a non-equality condition (e.g. e.salary BETWEEN g.min_sal AND g.max_sal)?",
+                    options: [
+                        "No, joins must use '=' equality operators",
+                        "Yes, this is called a non-equijoin",
+                        "Yes, but only for CROSS JOINs",
+                        "Yes, but only in Oracle SQL"
+                    ],
+                    correct: 1,
+                    explanation: "A non-equijoin uses comparison operators other than equality (like BETWEEN, <, >, !=) to match rows."
+                },
+                {
+                    q: "What happens if you join two tables on a key that has duplicate values in both tables?",
+                    options: [
+                        "The query returns an error",
+                        "Duplicates are ignored automatically",
+                        "A cartesian product of the matching duplicates is generated",
+                        "It defaults to a LEFT JOIN"
+                    ],
+                    correct: 2,
+                    explanation: "When keys have duplicates, SQL matches every occurrence in Table A with every matching occurrence in Table B, generating duplicate combinations."
+                },
+                {
+                    q: "Which join combines rows from both tables but returns NULLs for columns of the table that does not have matching rows?",
+                    options: ["INNER JOIN", "CROSS JOIN", "FULL OUTER JOIN", "SELF JOIN"],
+                    correct: 2,
+                    explanation: "FULL OUTER JOIN returns matching records, plus unmatched left rows (with right NULLs) and unmatched right rows (with left NULLs)."
+                },
+                {
+                    q: "In SQL, what is the default join type if you only write JOIN?",
+                    options: ["LEFT JOIN", "INNER JOIN", "CROSS JOIN", "FULL OUTER JOIN"],
+                    correct: 1,
+                    explanation: "In most SQL dialects, writing JOIN defaults to an INNER JOIN."
+                },
+                {
+                    q: "How does a RIGHT JOIN differ from a LEFT JOIN in terms of result sets?",
+                    options: [
+                        "A RIGHT JOIN is faster than a LEFT JOIN",
+                        "A RIGHT JOIN preserves all records from the right table instead of the left",
+                        "A RIGHT JOIN does not return NULLs",
+                        "There is no difference; they are identical"
+                    ],
+                    correct: 1,
+                    explanation: "A RIGHT JOIN preserves all rows from the right table, filling left table columns with NULLs where there are no matches."
+                },
+                {
+                    q: "How does a CROSS JOIN compare to an INNER JOIN with a WHERE condition?",
+                    options: [
+                        "They are mathematically equivalent, but optimizer engines handle INNER JOINs more efficiently",
+                        "CROSS JOIN is always twice as fast",
+                        "INNER JOIN ignores NULL values; CROSS JOIN does not",
+                        "They return completely different row counts always"
+                    ],
+                    correct: 0,
+                    explanation: "Mathematically, a Cartesian product filtered by a WHERE condition is equivalent to an INNER JOIN with an ON condition. Modern database query planners optimize them similarly."
+                }
+            ],
+            hard: [
+                {
+                    q: "What is the difference between a Hash Join, Merge Join, and Nested Loop Join?",
+                    options: [
+                        "They are different names for the same algorithm",
+                        "They are physical join operators: Hash Join uses a hash table; Merge Join requires sorted inputs; Nested Loop compares each row of one table to the other",
+                        "They only apply to distributed NoSQL databases",
+                        "Hash Join is used for small tables; Nested Loop for large ones"
+                    ],
+                    correct: 1,
+                    explanation: "Nested Loop Join works well for small inputs; Merge Join is optimal for pre-sorted datasets; Hash Join constructs a hash table of the smaller table in memory for fast lookup of the larger table."
+                },
+                {
+                    q: "What is the purpose of a LATERAL JOIN (or CROSS APPLY in SQL Server)?",
+                    options: [
+                        "To join tables on columns with different data types",
+                        "To allow a inline subquery to reference columns from a preceding table in the FROM clause",
+                        "To perform joins faster by running them in parallel threads",
+                        "To join tables sideways without generating NULLs"
+                    ],
+                    correct: 1,
+                    explanation: "A lateral join allows a subquery in the FROM clause to refer to columns of preceding tables in the FROM list, acting like a foreach loop."
+                },
+                {
+                    q: "What is the distinction between a Semi-Join and an Anti-Join?",
+                    options: [
+                        "Semi-joins return half the rows; anti-joins return none",
+                        "Semi-join returns rows that have matches (similar to EXISTS); Anti-join returns rows that have no matches (similar to NOT EXISTS)",
+                        "Semi-joins are inner joins; anti-joins are outer joins",
+                        "They are experimental join formats not supported by standard SQL"
+                    ],
+                    correct: 1,
+                    explanation: "Semi-join returns columns from the left table where a match exists in the right table (without duplicate generation). Anti-join returns left rows with no right matches."
+                },
+                {
+                    q: "What is the risk of using OR conditions in a JOIN ON clause?",
+                    options: [
+                        "Syntax errors in most dialects",
+                        "Optimizer cannot use indexes effectively, causing slow Nested Loop scans",
+                        "It forces the query to return only NULLs",
+                        "It deletes duplicate values from database tables"
+                    ],
+                    correct: 1,
+                    explanation: "Joining on OR conditions typically prevents index utilization, forcing the database engine to use nested loop scans, which degrades query performance."
+                },
+                {
+                    q: "Which function is most useful in an OUTER JOIN to replace NULL values with a default fallback?",
+                    options: ["NVL / COALESCE", "REPLACE", "ISNULL()", "CASE WHEN only"],
+                    correct: 0,
+                    explanation: "COALESCE(col, default) returns the first non-null argument, serving as a standard fallback mechanism for outer join NULLs."
+                },
+                {
+                    q: "What performance bottleneck can occur when joining on a composite key?",
+                    options: [
+                        "It is unsupported by modern RDBMS",
+                        "Suboptimal join orders if the database optimizer lacks statistics for multi-column indices",
+                        "It causes double CPU allocation",
+                        "It restricts the join to CROSS JOIN only"
+                    ],
+                    correct: 1,
+                    explanation: "If composite indexes do not align with query keys or query planners lack statistics, the optimizer might fail to select the correct index, causing full-table scans."
+                },
+                {
+                    q: "How does query skew affect distributed joins in distributed databases (like Spark SQL)?",
+                    options: [
+                        "It causes syntax parse errors",
+                        "It concentrates data in a single node, causing memory overflow and slow processing",
+                        "It automatically duplicates the tables",
+                        "It blocks execution of CROSS JOINs"
+                    ],
+                    correct: 1,
+                    explanation: "Data skew (e.g. joining on a key with highly frequent values) forces a single partition to process the bulk of the data, creating a performance bottleneck."
+                },
+                {
+                    q: "In what scenario is a Self-Join more efficient than a Window Function (like LAG or LEAD)?",
+                    options: [
+                        "When comparing rows based on complex non-sequential conditional matches",
+                        "For simple offset comparisons (e.g. previous row)",
+                        "A self-join is never more efficient than a window function",
+                        "When joining on indexed date fields in MySQL 5.7"
+                    ],
+                    correct: 0,
+                    explanation: "Window functions are faster for offset checks (LAG/LEAD), but self-joins are necessary when comparing rows matching complex non-offset values."
+                },
+                {
+                    q: "What is a non-equijoin?",
+                    options: [
+                        "A join that does not use the ON clause",
+                        "A join using comparison operators other than '=' (e.g., <, >, !=, BETWEEN)",
+                        "A join between tables with different column lengths",
+                        "A join that returns an unequal number of rows"
+                    ],
+                    correct: 1,
+                    explanation: "A non-equijoin matches rows using non-equality operators (like range boundaries, inequality, or patterns)."
+                },
+                {
+                    q: "How does a broadcast join optimize query speed in distributed databases?",
+                    options: [
+                        "It deletes indices to save space",
+                        "It copies the smaller table to all worker nodes to avoid expensive data shuffling across the network",
+                        "It runs queries in the client browser instead of servers",
+                        "It converts all outer joins to inner joins"
+                    ],
+                    correct: 1,
+                    explanation: "By broadcasting the smaller table to all nodes, each worker can perform a local join without shuffling the larger table, reducing network latency."
+                },
+                {
+                    q: "Which join operator is selected by database planners when joining two huge, unsorted tables?",
+                    options: ["Nested Loop Join", "Merge Join", "Hash Join", "Broadcast Join"],
+                    correct: 2,
+                    explanation: "For large, unsorted datasets, query planners prefer a Hash Join (building a hash table in memory) over sorting both tables for a Merge Join."
+                },
+                {
+                    q: "What is the primary drawback of using CROSS JOIN in production?",
+                    options: [
+                        "It requires database administrator privileges",
+                        "It creates a Cartesian product which can blow up memory and CPU consumption if tables are large",
+                        "It is unsupported by SQLite",
+                        "It fails if either table contains NULLs"
+                    ],
+                    correct: 1,
+                    explanation: "CROSS JOIN pairs every row of Table A with Table B. Joining tables with 10k rows each produces 100 million rows, which can exhaust memory."
+                },
+                {
+                    q: "How can you optimize a query joining a partitioned table and a non-partitioned table?",
+                    options: [
+                        "By disabling partition pruning",
+                        "By joining on the partition key to leverage partition pruning and eliminate scanning irrelevant files",
+                        "By converting the query to a CROSS JOIN",
+                        "By deleting the partition keys"
+                    ],
+                    correct: 1,
+                    explanation: "Joining on the partition key allows the database engine to prune partitions, scanning only the folders containing matching keys."
+                },
+                {
+                    q: "In what database join algorithm is an index nested loop join used?",
+                    options: [
+                        "When the outer table has an index but the inner does not",
+                        "When the inner table has an index on the join key",
+                        "Only when both tables are sorted",
+                        "Only when using CROSS JOIN"
+                    ],
+                    correct: 1,
+                    explanation: "In an Index Nested Loop Join, for each row in the outer table, the engine uses the inner table's index to look up matching rows directly, which is faster than scanning the inner table."
+                },
+                {
+                    q: "What happens during a FULL OUTER JOIN on composite keys when nulls are present in one of the key columns?",
+                    options: [
+                        "The join succeeds, but the row is treated as unmatched because NULL != NULL in SQL comparison",
+                        "The query returns a runtime crash",
+                        "NULL matches with NULL automatically",
+                        "The row is deleted from the table"
+                    ],
+                    correct: 0,
+                    explanation: "Since NULL comparisons evaluate to Unknown (not True), rows containing NULL in join columns fail to match, rendering them as unmatched outer rows."
+                }
+            ]
+        },
+        python: {
+            easy: [
+                {
+                    q: "Which expression returns a list with elements of 'my_list' in reverse order?",
+                    options: ["my_list.reverse()", "my_list[::-1]", "reversed(my_list)", "All of these"],
+                    correct: 1,
+                    explanation: "my_list[::-1] uses slicing to return a new reversed list. my_list.reverse() reverses in-place (returns None), and reversed() returns an iterator."
+                },
+                {
+                    q: "What is the output of the following list comprehension: [x for x in range(3)]?",
+                    options: ["[0, 1, 2]", "[1, 2, 3]", "[0, 1, 2, 3]", "[1, 2]"],
+                    correct: 0,
+                    explanation: "range(3) yields numbers starting from 0 up to (but not including) 3, which is 0, 1, 2."
+                },
+                {
+                    q: "What is the output of len('Hello World') in Python?",
+                    options: ["10", "11", "12", "9"],
+                    correct: 1,
+                    explanation: "len() counts all characters including spaces, so 'Hello World' has 11 characters."
+                },
+                {
+                    q: "Which of the following is an invalid variable name in Python?",
+                    options: ["my_var", "_myvar", "2myvar", "myvar2"],
+                    correct: 2,
+                    explanation: "Variable names in Python cannot start with a number."
+                },
+                {
+                    q: "What does the list.append(x) method do?",
+                    options: [
+                        "Inserts x at the beginning of the list",
+                        "Adds x to the end of the list",
+                        "Replaces the first element with x",
+                        "Sorts the list"
+                    ],
+                    correct: 1,
+                    explanation: "list.append(x) adds element x to the end of the list."
+                },
+                {
+                    q: "What is the result of 9 // 2 in Python?",
+                    options: ["4.5", "4", "5", "4.0"],
+                    correct: 1,
+                    explanation: "The '//' operator performs floor division, returning the largest integer less than or equal to the quotient (9 // 2 = 4)."
+                },
+                {
+                    q: "How do you start a single-line comment in Python?",
+                    options: ["// Comment", "/* Comment */", "# Comment", "-- Comment"],
+                    correct: 2,
+                    explanation: "In Python, single-line comments start with a hash symbol (#)."
+                },
+                {
+                    q: "Which datatype is returned by type(True)?",
+                    options: ["str", "int", "bool", "boolean"],
+                    correct: 2,
+                    explanation: "type(True) returns the class 'bool', which represents boolean types."
+                },
+                {
+                    q: "Which list method adds all elements of another list to the end of the list?",
+                    options: ["append()", "extend()", "insert()", "add()"],
+                    correct: 1,
+                    explanation: "extend() appends each element of the passed iterable to the list, whereas append() would add the list itself as a single element."
+                },
+                {
+                    q: "What does the set data type guarantee in Python?",
+                    options: ["Preserved insertion order", "Uniqueness of elements", "Fast index lookups", "Immutability of the set itself"],
+                    correct: 1,
+                    explanation: "A set is an unordered collection of unique elements; it automatically filters out duplicates."
+                },
+                {
+                    q: "How do you access the value associated with key 'name' in dictionary d?",
+                    options: ["d['name']", "d.name", "d(name)", "d.get_key('name')"],
+                    correct: 0,
+                    explanation: "Dictionary values are accessed using bracket notation containing the key string: d['name']."
+                },
+                {
+                    q: "What is the output of print('Python'[1])?",
+                    options: ["P", "y", "t", "IndexError"],
+                    correct: 1,
+                    explanation: "Python indices start at 0. 'Python'[0] is 'P', and 'Python'[1] is 'y'."
+                },
+                {
+                    q: "Which function converts a string to an integer in Python?",
+                    options: ["int()", "str()", "float()", "integer()"],
+                    correct: 0,
+                    explanation: "int() casts compatible types (like numeric strings or floats) into integers."
+                },
+                {
+                    q: "What is the output of range(1, 5)[-1]?",
+                    options: ["5", "4", "1", "IndexError"],
+                    correct: 1,
+                    explanation: "range(1, 5) yields 1, 2, 3, 4. The index [-1] accesses the last element, which is 4."
+                },
+                {
+                    q: "Which keyword defines an anonymous, inline function in Python?",
+                    options: ["def", "func", "lambda", "inline"],
+                    correct: 2,
+                    explanation: "The 'lambda' keyword is used to declare simple anonymous, single-expression functions."
+                }
+            ],
+            medium: [
+                {
+                    q: "What is the average time complexity of searching for an item in a sorted list of size N using binary search?",
+                    options: ["O(1)", "O(log N)", "O(N)", "O(N log N)"],
+                    correct: 1,
+                    explanation: "Binary search divides the search interval in half at each step, resulting in O(log N) average and worst-case time complexity."
+                },
+                {
+                    q: "Which Python list method can be used to sort a list in-place?",
+                    options: ["sorted()", "sort()", "arrange()", "orderby()"],
+                    correct: 1,
+                    explanation: "The list.sort() method sorts the list in-place (mutating the list), whereas the built-in sorted() function returns a new sorted list."
+                },
+                {
+                    q: "What does the following list comprehension output: [x*2 for x in range(5) if x % 2 == 0]?",
+                    options: ["[0, 2, 4, 6, 8]", "[0, 4, 8]", "[2, 4, 6, 8]", "[0, 1, 2, 3, 4]"],
+                    correct: 1,
+                    explanation: "range(5) yields 0, 1, 2, 3, 4. The condition filters for even numbers (0, 2, 4). Doubling them results in [0, 4, 8]."
+                },
+                {
+                    q: "In recursion, what is the purpose of a base case?",
+                    options: [
+                        "To initiate the recursive steps",
+                        "To optimize CPU cache usage",
+                        "To stop the recursion and prevent infinite loops / StackOverflow",
+                        "To dynamically allocate heap memory"
+                    ],
+                    correct: 2,
+                    explanation: "The base case defines the condition under which a recursive function returns a direct value rather than making another recursive call, preventing infinite recursion."
+                },
+                {
+                    q: "What is the output of lambda x, y: x + y called with (5, 3)?",
+                    options: ["8", "53", "SyntaxError", "None"],
+                    correct: 0,
+                    explanation: "The lambda expression defines an anonymous function that takes x and y, returning their sum. Passed 5 and 3, it returns 8."
+                },
+                {
+                    q: "Which of the following data structures has O(1) average time complexity for searching a key?",
+                    options: ["Sorted List", "Linked List", "Dictionary (Hash Map)", "Binary Search Tree"],
+                    correct: 2,
+                    explanation: "Python dictionaries are implemented using hash tables, which provide average-case O(1) lookup times for keys."
+                },
+                {
+                    q: "What is the time complexity of the bubble sort algorithm in the worst case?",
+                    options: ["O(log N)", "O(N)", "O(N log N)", "O(N^2)"],
+                    correct: 3,
+                    explanation: "Bubble sort compares adjacent elements and swaps them, requiring O(N^2) time in the worst case where the array is in reverse order."
+                },
+                {
+                    q: "How does Python's map() function work?",
+                    options: [
+                        "It creates a geographical representation of data",
+                        "It applies a specified function to each item in an iterable",
+                        "It combines elements of multiple lists into a dictionary",
+                        "It filters elements based on a condition"
+                    ],
+                    correct: 1,
+                    explanation: "The map(function, iterable) function returns an iterator that applies the function to all items in the input iterable."
+                },
+                {
+                    q: "What is the output of bool('False') in Python?",
+                    options: ["False", "True", "ValueError", "None"],
+                    correct: 1,
+                    explanation: "Any non-empty string evaluates to True when cast to a boolean in Python, even if the string's content is 'False'."
+                },
+                {
+                    q: "Which algorithm design technique uses memoization to store solutions to subproblems?",
+                    options: ["Greedy Approach", "Divide and Conquer", "Dynamic Programming", "Backtracking"],
+                    correct: 2,
+                    explanation: "Dynamic Programming solves optimization problems by breaking them down into overlapping subproblems, using memoization or tabulating solutions to avoid recomputing."
+                },
+                {
+                    q: "What is the time complexity of searching an element in an unsorted list of size N?",
+                    options: ["O(1)", "O(log N)", "O(N)", "O(N log N)"],
+                    correct: 2,
+                    explanation: "To find an element in an unsorted list, you must inspect each element one-by-one in the worst case, taking O(N) linear time."
+                },
+                {
+                    q: "What is the purpose of Python's filter() function?",
+                    options: [
+                        "To sort a list in descending order",
+                        "To select elements that satisfy a specific condition",
+                        "To map each element to a new value",
+                        "To compress elements into a binary format"
+                    ],
+                    correct: 1,
+                    explanation: "The filter(function, iterable) function returns an iterator yielding those items from the iterable for which the function returns True."
+                },
+                {
+                    q: "What is the base case of a recursive function to compute the factorial of N?",
+                    options: ["N == 1 or N == 0", "N == 10", "N < 0", "N is even"],
+                    correct: 0,
+                    explanation: "For factorial, the base case is when N is 0 or 1, returning 1, which stops the recursion."
+                },
+                {
+                    q: "Which sorting algorithm is Python's built-in list.sort() based on?",
+                    options: ["Quick Sort", "Merge Sort", "Timsort", "Heap Sort"],
+                    correct: 2,
+                    explanation: "Python's sort uses Timsort, a hybrid, stable sorting algorithm derived from merge sort and insertion sort."
+                },
+                {
+                    q: "What does the zip() function do in Python?",
+                    options: [
+                        "Compresses files to save space",
+                        "Combines multiple iterables element-by-element into tuples",
+                        "Unpacks list parameters dynamically",
+                        "Splits strings by spaces"
+                    ],
+                    correct: 1,
+                    explanation: "zip() takes iterables and aggregates them in a tuple, matching elements by index."
+                }
+            ],
+            hard: [
+                {
+                    q: "What is memoization in Python?",
+                    options: [
+                        "A method to delete variables from memory",
+                        "Caching function call results based on input parameters to optimize recursion speed",
+                        "Creating class instances dynamically",
+                        "Writing variables to local disk files"
+                    ],
+                    correct: 1,
+                    explanation: "Memoization stores computed function results so subsequent calls with identical arguments don't re-run the logic."
+                },
+                {
+                    q: "How does a Python Generator function yield elements compared to standard return statements?",
+                    options: [
+                        "It returns all elements at once in a list",
+                        "It uses the yield keyword to return values one at a time lazily, saving memory",
+                        "It is multi-threaded by default",
+                        "It compiles the function to C code"
+                    ],
+                    correct: 1,
+                    explanation: "Generators yield items one-by-one lazily, preserving their state between calls, which prevents loading huge lists into memory."
+                },
+                {
+                    q: "What is the average and worst-case time complexity of Timsort?",
+                    options: ["O(N log N) average, O(N log N) worst", "O(N log N) average, O(N^2) worst", "O(N) average, O(N log N) worst", "O(N^2) average, O(N^2) worst"],
+                    correct: 0,
+                    explanation: "Timsort provides O(N log N) complexity in both average and worst cases, and O(N) in the best case (already sorted data)."
+                },
+                {
+                    q: "Why is mutable default arguments (like def func(val=[])) considered a bad practice in Python?",
+                    options: [
+                        "It raises a SyntaxError at compile time",
+                        "The default argument is evaluated once at definition, sharing the same list across all function calls",
+                        "It makes variables read-only",
+                        "It forces code execution to run synchronously"
+                    ],
+                    correct: 1,
+                    explanation: "Since defaults are evaluated once when defined, calling the function mutates the same default list object across distinct invocations."
+                },
+                {
+                    q: "How can you modify Python's recursion depth limit?",
+                    options: [
+                        "Using sys.setrecursionlimit(limit)",
+                        "Using os.setrecursion(limit)",
+                        "It is fixed and cannot be changed",
+                        "By allocating more RAM to the process"
+                    ],
+                    correct: 0,
+                    explanation: "The default limit (typically 1000) can be configured using sys.setrecursionlimit(N) to prevent premature RecursionErrors."
+                },
+                {
+                    q: "What is the Global Interpreter Lock (GIL) in CPython?",
+                    options: [
+                        "A lock preventing memory leaks",
+                        "A mutex that protects access to Python objects, preventing multiple threads from executing Python bytecodes at once",
+                        "A security lock on local database engines",
+                        "A license manager for Python scripts"
+                    ],
+                    correct: 1,
+                    explanation: "The GIL prevents multi-core parallel execution of bytecode within a single process, making Python threads concurrent but not parallel for CPU-bound tasks."
+                },
+                {
+                    q: "What represents a metaclass in Python?",
+                    options: [
+                        "A class that inherits from multiple parent classes",
+                        "A class whose instances are classes themselves, defining how classes are constructed",
+                        "A class containing metadata comments only",
+                        "An interface defining abstract signatures"
+                    ],
+                    correct: 1,
+                    explanation: "Metaclasses (inheriting from 'type') customize class creation, defining behaviors of class objects themselves."
+                },
+                {
+                    q: "How does Python handle memory management?",
+                    options: [
+                        "By calling C-style malloc/free on every line",
+                        "Through reference counting and a cyclic garbage collector to clean up unreachable reference cycles",
+                        "By reloading the script context after execution",
+                        "It leaves memory cleanup entirely to the operating system"
+                    ],
+                    correct: 1,
+                    explanation: "Python utilizes reference counting as its main garbage collection mechanism, supplemented by a cyclic detector that handles circular references."
+                },
+                {
+                    q: "What is a closure in Python?",
+                    options: [
+                        "A class destructor method",
+                        "A nested function that retains access to variables from its enclosing scope even after the outer function finishes executing",
+                        "Closing file handlers automatically",
+                        "Completing execution of a loop"
+                    ],
+                    correct: 1,
+                    explanation: "Closures occur when a nested function references variables from its enclosing environment, which Python preserves in memory."
+                },
+                {
+                    q: "What algorithm does Python use for Method Resolution Order (MRO)?",
+                    options: ["Depth-First Search", "Breadth-First Search", "C3 Linearization", "Dijkstra's Algorithm"],
+                    correct: 2,
+                    explanation: "Python uses C3 Linearization to determine MRO, guaranteeing monotonicity and preserving local precedence in multiple inheritance."
+                },
+                {
+                    q: "What is the purpose of Python's __slots__ declaration in classes?",
+                    options: [
+                        "To allow dynamic subclassing",
+                        "To optimize memory by preventing the automatic creation of __dict__ for instance attributes",
+                        "To declare private methods",
+                        "To compile variables into binary formats"
+                    ],
+                    correct: 1,
+                    explanation: "__slots__ defines a fixed set of attributes, saving significant RAM when instantiating millions of objects."
+                },
+                {
+                    q: "What criteria must a class meet to be used in a 'with' context manager?",
+                    options: [
+                        "It must inherit from ContextManager class",
+                        "It must implement __enter__ and __exit__ magic methods",
+                        "It must be run asynchronously",
+                        "It must have no parameters in its constructor"
+                    ],
+                    correct: 1,
+                    explanation: "A context manager must support the context management protocol, which consists of implementing the __enter__() and __exit__() methods."
+                },
+                {
+                    q: "How does a shallow copy differ from a deep copy in Python's copy module?",
+                    options: [
+                        "Shallow copy is faster but only copies references; deep copy recursively copies nested objects",
+                        "Shallow copy is for numbers; deep copy is for strings",
+                        "Shallow copy deletes the original object",
+                        "There is no difference in nested structures"
+                    ],
+                    correct: 0,
+                    explanation: "Shallow copy constructs a new collection but fills it with references to original items; deep copy copies items recursively, isolating changes completely."
+                },
+                {
+                    q: "How does Python handle async coroutines?",
+                    options: [
+                        "By using system-level operating system threads",
+                        "Via generator-like coroutines managed by an event loop (asyncio)",
+                        "By running queries in external subprocesses",
+                        "By compiling functions to multi-threaded bytecodes"
+                    ],
+                    correct: 1,
+                    explanation: "Coroutines (async/await) use cooperative multitasking where an event loop schedules execution of cooperative generator objects."
+                },
+                {
+                    q: "What is the time complexity of retrieving a value by key from a dictionary in the average case?",
+                    options: ["O(1)", "O(log N)", "O(N)", "O(N log N)"],
+                    correct: 0,
+                    explanation: "Python dictionaries use hash tables, achieving O(1) average constant time complexity for key lookups."
+                }
+            ]
+        },
+        dsa: {
+            easy: [
+                {
+                    q: "Which principle does a Stack follow?",
+                    options: ["FIFO (First In First Out)", "LIFO (Last In First Out)", "LILO (Last In Last Out)", "Random Access"],
+                    correct: 1,
+                    explanation: "A stack is a linear data structure that follows the Last In First Out (LIFO) principle, where the last element added is the first one removed."
+                },
+                {
+                    q: "Which node is the entry point of a Singly Linked List?",
+                    options: ["Tail node", "Head node", "Root node", "Anchor node"],
+                    correct: 1,
+                    explanation: "The 'head' node represents the first element of a linked list and is the entry point for traversal."
+                },
+                {
+                    q: "What is the time complexity to insert an item at the beginning of a Singly Linked List (given head reference)?",
+                    options: ["O(1)", "O(log N)", "O(N)", "O(N^2)"],
+                    correct: 0,
+                    explanation: "Inserting at the head simply requires pointing the new node's next reference to the current head, which takes O(1) constant time."
+                },
+                {
+                    q: "What is the worst-case search complexity of a Linear Search in an array of size N?",
+                    options: ["O(1)", "O(log N)", "O(N)", "O(N^2)"],
+                    correct: 2,
+                    explanation: "A linear search must inspect every element of the array in the worst case, giving O(N) complexity."
+                },
+                {
+                    q: "Which data structure follows a First In First Out (FIFO) order?",
+                    options: ["Stack", "Queue", "Heap", "Binary Search Tree"],
+                    correct: 1,
+                    explanation: "Queues follow FIFO behavior; the first element inserted is the first one to be dequeued."
+                },
+                {
+                    q: "What is the topmost node of a tree data structure called?",
+                    options: ["Leaf node", "Child node", "Root node", "Branch node"],
+                    correct: 2,
+                    explanation: "The top node in a tree structure is called the root node, from which all other nodes descend."
+                },
+                {
+                    q: "What is the cost of looking up an element in a contiguous array by index?",
+                    options: ["O(1)", "O(log N)", "O(N)", "O(N log N)"],
+                    correct: 0,
+                    explanation: "Index lookup is O(1) constant time because array elements reside in contiguous memory offsets."
+                },
+                {
+                    q: "What does the tail pointer of a linked list refer to?",
+                    options: ["The first node", "The last node", "A null reference always", "The middle node"],
+                    correct: 1,
+                    explanation: "The tail pointer references the final node of the list, whose next reference typically points to null."
+                },
+                {
+                    q: "Which structure allows insertions and deletions at both ends?",
+                    options: ["Singly Linked List", "Double-ended queue (deque)", "Min-Heap", "Binary search tree"],
+                    correct: 1,
+                    explanation: "A double-ended queue (deque) allows push/pop operations at both the front and rear ends."
+                },
+                {
+                    q: "How are 2D arrays laid out in contiguous memory by default in languages like C?",
+                    options: ["Row-major order", "Column-major order", "Diagonal-major order", "Random offsets"],
+                    correct: 0,
+                    explanation: "Row-major order stores multidimensional arrays sequentially row-by-row in memory."
+                },
+                {
+                    q: "How many children can a node have in a Binary Tree?",
+                    options: ["At most 1", "At most 2", "Any number", "Exactly 2"],
+                    correct: 1,
+                    explanation: "A binary tree node can have 0, 1, or at most 2 child nodes."
+                },
+                {
+                    q: "Which data structure utilizes push and pop operations?",
+                    options: ["Queue", "Hash Table", "Stack", "BST"],
+                    correct: 2,
+                    explanation: "Stacks utilize push (to add) and pop (to remove) operations at the top element."
+                },
+                {
+                    q: "What is the time complexity to insert at the tail of a Singly Linked List if only the head pointer is maintained?",
+                    options: ["O(1)", "O(log N)", "O(N)", "O(N^2)"],
+                    correct: 2,
+                    explanation: "Without a tail pointer, you must traverse all N nodes from the head to reach the tail, resulting in O(N) time."
+                },
+                {
+                    q: "What is a tree node with no children called?",
+                    options: ["Root node", "Leaf node", "Interior node", "Subnode"],
+                    correct: 1,
+                    explanation: "A node with no child nodes is called a leaf node."
+                },
+                {
+                    q: "What is the index of the first element in standard zero-indexed arrays?",
+                    options: ["-1", "0", "1", "Varies dynamically"],
+                    correct: 1,
+                    explanation: "Standard contiguous arrays start index values at 0."
+                }
+            ],
+            medium: [
+                {
+                    q: "Which data structure is typically used to implement Breadth-First Search (BFS) in graphs?",
+                    options: ["Stack", "Queue", "Priority Queue", "Min-Heap"],
+                    correct: 1,
+                    explanation: "BFS explores neighbors level-by-level, making a First In First Out (FIFO) Queue the standard structure to track nodes to visit."
+                },
+                {
+                    q: "Which data structure is typically used to implement Depth-First Search (DFS) in graphs?",
+                    options: ["Stack", "Queue", "Priority Queue", "Min-Heap"],
+                    correct: 0,
+                    explanation: "DFS traverses deep down a path before backtracking, which is naturally modeled using a Last In First Out (LIFO) Stack (or call stack)."
+                },
+                {
+                    q: "In a Binary Search Tree (BST), what is the key characteristic of the left child of a node?",
+                    options: [
+                        "Its key is greater than the parent's key",
+                        "Its key is equal to the parent's key",
+                        "Its key is less than the parent's key",
+                        "It must always be a leaf node"
+                    ],
+                    correct: 2,
+                    explanation: "For any node in a BST, all keys in its left subtree are less than the node's key, and all keys in its right subtree are greater."
+                },
+                {
+                    q: "What is the worst-case search time complexity in a standard Binary Search Tree of size N?",
+                    options: ["O(1)", "O(log N)", "O(N)", "O(N log N)"],
+                    correct: 2,
+                    explanation: "In the worst case (a skewed tree resembling a linked list), searching in a BST takes O(N) linear time."
+                },
+                {
+                    q: "What is the primary advantage of a Hash Map (Hash Table)?",
+                    options: [
+                        "It maintains items in sorted order",
+                        "It uses very little memory compared to other structures",
+                        "It provides constant-time O(1) average lookups, insertions, and deletions",
+                        "It guarantees O(1) worst-case time under all conditions"
+                    ],
+                    correct: 2,
+                    explanation: "Hash maps map keys to values using hash functions, achieving highly efficient O(1) average time complexity for primary dictionary operations."
+                },
+                {
+                    q: "In a Queue, what is the operation to add an item called?",
+                    options: ["Push", "Pop", "Enqueue", "Dequeue"],
+                    correct: 2,
+                    explanation: "Adding an element to a queue is called 'Enqueue' (usually done at the rear), while removing an element is 'Dequeue' (done at the front)."
+                },
+                {
+                    q: "What property defines a Min-Heap?",
+                    options: [
+                        "The root node is always the maximum element",
+                        "Each node's key is less than or equal to its parent's key",
+                        "Each node's key is greater than or equal to its parent's key",
+                        "All leaf nodes must be at different levels"
+                    ],
+                    correct: 2,
+                    explanation: "In a Min-Heap, the key of any node is greater than or equal to the key of its parent. Thus, the root contains the minimum element."
+                },
+                {
+                    q: "What is the space complexity comparison between a singly linked list and a doubly linked list of size N?",
+                    options: [
+                        "They have the exact same space requirements",
+                        "Doubly linked list requires extra O(N) space for previous-node pointers",
+                        "Singly linked list requires O(N^2) space",
+                        "Doubly linked list is more memory efficient"
+                    ],
+                    correct: 1,
+                    explanation: "A doubly linked list node has two pointers (next and previous), taking up more memory capacity than singly linked nodes."
+                },
+                {
+                    q: "Which structure acts as a Priority Queue?",
+                    options: ["Hash Table", "Binary Heap", "Queue", "Singly Linked List"],
+                    correct: 1,
+                    explanation: "Binary Heaps (Min or Max-Heaps) offer O(log N) extract-min and insert operations, serving as the standard backend structure for Priority Queues."
+                },
+                {
+                    q: "How does a circular queue handle buffer boundaries?",
+                    options: [
+                        "By allocating new arrays",
+                        "By wrapping indices using modulo arithmetic: (index + 1) % size",
+                        "By raising an Overflow error immediately",
+                        "It ignores boundaries and overwrites head"
+                    ],
+                    correct: 1,
+                    explanation: "Circular queues connect the endpoints back to the start using modulo calculations to recycle vacant cells."
+                },
+                {
+                    q: "What is the space complexity to store a graph of V vertices and E edges in an Adjacency Matrix?",
+                    options: ["O(V + E)", "O(V^2)", "O(E^2)", "O(V * E)"],
+                    correct: 1,
+                    explanation: "Adjacency matrices allocate a 2D grid of size V x V, taking O(V^2) space regardless of the number of edges."
+                },
+                {
+                    q: "What is the maximum number of pointers changed during deletion of a node in a doubly linked list?",
+                    options: ["1", "2", "3", "4"],
+                    correct: 1,
+                    explanation: "You must configure the 'next' pointer of the previous node and the 'prev' pointer of the next node, amounting to 2 pointer changes."
+                },
+                {
+                    q: "What is the height of a perfectly balanced binary tree containing N nodes?",
+                    options: ["O(N)", "O(log N)", "O(N log N)", "O(1)"],
+                    correct: 1,
+                    explanation: "A balanced tree divides node levels in half, maintaining tree height at O(log N)."
+                },
+                {
+                    q: "Which traversal of a Binary Search Tree visits nodes in sorted ascending order?",
+                    options: ["Pre-order", "In-order", "Post-order", "Level-order"],
+                    correct: 1,
+                    explanation: "An In-order traversal visits the left subtree, the root, and then the right subtree, outputting sorted elements for BSTs."
+                },
+                {
+                    q: "What is the time complexity of popping an element from a stack implemented using a singly linked list with a head reference?",
+                    options: ["O(1)", "O(log N)", "O(N)", "O(N^2)"],
+                    correct: 0,
+                    explanation: "Popping simply detaches the head node and updates the head reference, requiring O(1) constant time."
+                }
+            ],
+            hard: [
+                {
+                    q: "Which tree balance mechanism is used in an AVL Tree?",
+                    options: [
+                        "Self-balancing rotations based on balance factors where heights of left/right subtrees differ by at most 1",
+                        "Coloring nodes red or black",
+                        "Forcing all leaf nodes to remain at the same level",
+                        "Sorting elements by depth"
+                    ],
+                    correct: 0,
+                    explanation: "An AVL tree measures balance factors (height_left - height_right). If the factor falls outside {-1, 0, 1}, it balance-rotates (single or double)."
+                },
+                {
+                    q: "What is the difference between Chaining and Open Addressing in Hash Map collisions?",
+                    options: [
+                        "Chaining is for values; Open addressing is for keys",
+                        "Chaining uses linked lists at each hash bucket; Open Addressing searches for adjacent empty slots in the main array",
+                        "Chaining is faster but takes O(N^2) space",
+                        "Open addressing cannot handle duplicate keys"
+                    ],
+                    correct: 1,
+                    explanation: "Chaining resolves collisions by building buckets of lists. Open Addressing (linear/quadratic probing, double hashing) keeps elements in the table itself, searching for alternative empty cells."
+                },
+                {
+                    q: "What are the core properties of a Red-Black Tree?",
+                    options: [
+                        "It is always perfectly balanced; all branches have equal heights",
+                        "Every node is red or black; the root is black; red nodes cannot have red children; black heights must be equal from any node to leaves",
+                        "All left children are red; all right are black",
+                        "It performs double rotations on every insertion"
+                    ],
+                    correct: 1,
+                    explanation: "Red-Black Trees relax strict balance (height <= 2 log(N+1)), keeping balance through coloring invariants and black heights."
+                },
+                {
+                    q: "What is the worst-case search time complexity of a Trie of key length L containing N keys?",
+                    options: ["O(N)", "O(L)", "O(log N)", "O(N * L)"],
+                    correct: 1,
+                    explanation: "Tries lookup keys character-by-character. The search takes O(L) time where L is key length, independent of tree node count N."
+                },
+                {
+                    q: "What is the time complexity of constructing a heap from an array of size N using Heapify?",
+                    options: ["O(N log N)", "O(N)", "O(N^2)", "O(log N)"],
+                    correct: 1,
+                    explanation: "While inserting N items sequentially takes O(N log N), bottom-up heap construction (Heapify) optimizes height comparisons, completing in O(N) linear time."
+                },
+                {
+                    q: "In what scenario is a Segment Tree preferred over a Fenwick Tree (Binary Indexed Tree)?",
+                    options: [
+                        "When memory space is constrained",
+                        "When handling range queries on non-invertible operations (like Range Minimum Query)",
+                        "For simple prefix sum queries",
+                        "When running operations asynchronously"
+                    ],
+                    correct: 1,
+                    explanation: "Fenwick Trees require invertible operations (like sum, XOR). Segment Trees store actual interval splits, making them optimal for non-invertibles like min/max boundaries."
+                },
+                {
+                    q: "What are the path compression and union by rank optimizations in Disjoint Set Union (DSU)?",
+                    options: [
+                        "They are sorting methods",
+                        "Path compression links query nodes directly to the root; Union by Rank links the smaller tree under the larger tree's root, reducing complexity to nearly O(1)",
+                        "They divide the set into multiple arrays",
+                        "They convert graphs into trees"
+                    ],
+                    correct: 1,
+                    explanation: "Union by rank keeps trees flat; path compression flattens paths during find operations. Together, they yield an amortized time complexity of O(inverse_ackermann(N))."
+                },
+                {
+                    q: "Why are B-Trees preferred over Binary Search Trees for database indexes stored on disk?",
+                    options: [
+                        "B-Trees take up less storage space",
+                        "B-Trees are self-balancing with broad branching factors, minimizing expensive disk I/O operations",
+                        "B-Trees do not require locks",
+                        "B-Trees store data in memory only"
+                    ],
+                    correct: 1,
+                    explanation: "BSTs are narrow, requiring long search paths. B-Trees are wide (highly branching), allowing database indexing searches to complete in very few disk page reads."
+                },
+                {
+                    q: "Which algorithm finds Strongly Connected Components (SCCs) in a directed graph using a single DFS traversal?",
+                    options: ["Kruskal's", "Dijkstra's", "Tarjan's", "Prim's"],
+                    correct: 2,
+                    explanation: "Tarjan's algorithm uses DFS to track low-link values, identifying SCC stacks in a single linear pass."
+                },
+                {
+                    q: "When does Bellman-Ford perform better than Dijkstra's algorithm?",
+                    options: [
+                        "On unweighted graphs",
+                        "When the graph contains negative edge weights (and detects negative weight cycles)",
+                        "On sparse trees always",
+                        "When memory is highly constrained"
+                    ],
+                    correct: 1,
+                    explanation: "Dijkstra's assumes non-negative weights and can loop indefinitely or fail on negatives. Bellman-Ford handles negatives and flags negative loops."
+                },
+                {
+                    q: "What is the time complexity of the Floyd-Warshall all-pairs shortest path algorithm?",
+                    options: ["O(V * E)", "O(V^2 log V)", "O(V^3)", "O(V + E)"],
+                    correct: 2,
+                    explanation: "Floyd-Warshall checks intermediate nodes using nested loops over all vertices, giving a complexity of O(V^3)."
+                },
+                {
+                    q: "What is the key difference between Kruskal's and Prim's algorithms for Minimum Spanning Trees?",
+                    options: [
+                        "Kruskal's is greedy; Prim's is not",
+                        "Kruskal's builds the tree edge-by-edge sorting them; Prim's grows the tree vertex-by-vertex from a root using a priority queue",
+                        "Prim's operates only on directed graphs",
+                        "Kruskal's is twice as slow always"
+                    ],
+                    correct: 1,
+                    explanation: "Kruskal's uses DSU to build spanning forests by adding sorted edges; Prim's grows a single contiguous tree using priority queue updates."
+                },
+                {
+                    q: "What is the heuristic search property in A* Search?",
+                    options: [
+                        "It must estimate path costs randomly",
+                        "The heuristic function must be admissible (never overestimate the actual cost to reach the goal)",
+                        "It is only applicable to binary trees",
+                        "It replaces actual edge weights with static ones"
+                    ],
+                    correct: 1,
+                    explanation: "To guarantee shortest path optimality, A* requires an admissible heuristic (h(n) <= h*(n))."
+                },
+                {
+                    q: "What unique property defines a Splay Tree?",
+                    options: [
+                        "It is perfectly balanced at all times",
+                        "Recently accessed nodes are rotated to the root, optimizing future access patterns with O(log N) amortized complexity",
+                        "It compiles tree nodes into hash tables",
+                        "It stores elements in a circular queue"
+                    ],
+                    correct: 1,
+                    explanation: "Splay Trees perform splay-rotations on accessed nodes, bringing them to the root. While worst-case is O(N), amortized complexity remains O(log N)."
+                },
+                {
+                    q: "What is the amortized cost of inserting an element into a dynamic array (like std::vector or Python list)?",
+                    options: ["O(1)", "O(log N)", "O(N)", "O(N^2)"],
+                    correct: 0,
+                    explanation: "While copying elements on resize takes O(N), resizing occurs rarely (exponential growth), making the average amortized cost per insertion O(1)."
+                }
+            ]
+        }
+    };
+
+    let activeCategory = '';
+    let activeDifficulty = '';
+    let activeQuestions = [];
+    let selectedAnswers = {};
+    let isEvaluated = false;
+
+    // Helper to shuffle a copied array in place
+    function shuffleArray(array) {
+        for (let i = array.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [array[i], array[j]] = [array[j], array[i]];
+        }
+        return array;
+    }
+
+    // Get URL parameters
+    function getUrlParams() {
+        const params = new URLSearchParams(window.location.search);
+        return {
+            category: params.get('category') || '',
+            difficulty: params.get('difficulty') || '',
+            view: params.get('view') || ''
+        };
+    }
+
+    // Navigation state manager using history API
+    function navigateToView(viewName, cat = '', diff = '') {
+        let url = window.location.pathname;
+        const params = [];
+        if (cat) params.push(`category=${cat}`);
+        if (diff) params.push(`difficulty=${diff}`);
+        if (viewName === 'results') params.push(`view=results`);
+
+        if (params.length > 0) {
+            url += '?' + params.join('&');
+        }
+
+        const state = { view: viewName, category: cat, difficulty: diff };
+
+        if (viewName === 'results') {
+            // Replace state for results so clicking back doesn't re-enter the active quiz
+            history.replaceState(state, '', url);
+        } else {
+            // Push state for normal forwards navigation
+            history.pushState(state, '', url);
+        }
+
+        applyViewState(state);
+    }
+
+    // Apply the current state to the UI containers
+    function applyViewState(state) {
+        // Hide all views first
+        document.getElementById('category-view').classList.add('d-none');
+        document.getElementById('difficulty-view').classList.add('d-none');
+        document.getElementById('quiz-view').classList.add('d-none');
+        document.getElementById('results-view').classList.add('d-none');
+
+        activeCategory = state.category || '';
+        activeDifficulty = state.difficulty || '';
+
+        if (!state.view || state.view === 'category') {
+            document.getElementById('category-view').classList.remove('d-none');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        } else if (state.view === 'difficulty') {
+            document.getElementById('difficulty-view').classList.remove('d-none');
+
+            const diffBadge = document.getElementById('difficulty-category-badge');
+            const diffHeader = document.getElementById('difficulty-header-title');
+
+            let trackName = '';
+            if (activeCategory === 'sql') trackName = "SQL Joins";
+            else if (activeCategory === 'python') trackName = "Python Scripts";
+            else if (activeCategory === 'dsa') trackName = "DS Implementations";
+
+            diffBadge.innerText = trackName;
+            diffHeader.innerText = `Select Difficulty Level for ${trackName}`;
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        } else if (state.view === 'quiz') {
+            // Initialize questions if not already done for this session (slice to 12)
+            if (activeQuestions.length === 0 || isEvaluated) {
+                selectedAnswers = {};
+                isEvaluated = false;
+                const poolCopy = [...mcqQuestions[activeCategory][activeDifficulty]];
+                shuffleArray(poolCopy);
+                activeQuestions = poolCopy.slice(0, 12);
+            }
+
+            document.getElementById('quiz-view').classList.remove('d-none');
+
+            const badge = document.getElementById('quiz-category-badge');
+            const heading = document.getElementById('quiz-title-heading');
+
+            let trackName = '';
+            if (activeCategory === 'sql') trackName = "SQL Joins";
+            else if (activeCategory === 'python') trackName = "Python Scripts";
+            else if (activeCategory === 'dsa') trackName = "DS Implementations";
+
+            badge.innerText = `${trackName} - ${activeDifficulty.toUpperCase()}`;
+            heading.innerText = `${trackName} (${activeDifficulty.charAt(0).toUpperCase() + activeDifficulty.slice(1)} Level)`;
+
+            renderQuestions();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        } else if (state.view === 'results') {
+            // If activeQuestions is empty (e.g. manual refresh on results URL), go back to difficulty selection
+            if (activeQuestions.length === 0) {
+                navigateToView('difficulty', activeCategory);
+                return;
+            }
+
+            document.getElementById('results-view').classList.remove('d-none');
+
+            const resultsCategoryBadge = document.getElementById('results-category-badge');
+            const resultsTitleHeading = document.getElementById('results-title-heading');
+
+            let trackName = '';
+            if (activeCategory === 'sql') trackName = "SQL Joins";
+            else if (activeCategory === 'python') trackName = "Python Scripts";
+            else if (activeCategory === 'dsa') trackName = "DS Implementations";
+
+            resultsCategoryBadge.innerText = `${trackName} - ${activeDifficulty.toUpperCase()} Results`;
+            resultsTitleHeading.innerText = `${trackName} (${activeDifficulty.charAt(0).toUpperCase() + activeDifficulty.slice(1)} Level) Evaluation Report`;
+
+            // Calculate score out of 12
+            let score = 0;
+            activeQuestions.forEach((qObj, qIdx) => {
+                if (selectedAnswers[qIdx] === qObj.correct) {
+                    score++;
+                }
+            });
+
+            document.getElementById('result-score').innerText = `${score} / 12`;
+            const percentage = (score / 12) * 100;
+            document.getElementById('result-progress').style.width = `${percentage}%`;
+
+            const resultTitle = document.getElementById('result-title');
+            const resultIcon = document.getElementById('result-icon');
+            const quoteBox = document.getElementById('motivation-quote-box');
+            const quoteText = document.getElementById('motivation-quote');
+
+            if (score >= 10) {
+                resultTitle.innerText = "Outstanding Performance!";
+                resultIcon.className = "bi bi-patch-check-fill text-success fs-1";
+                quoteBox.classList.add('d-none');
+            } else if (score >= 6) {
+                resultTitle.innerText = "Good Effort!";
+                resultIcon.className = "bi bi-award-fill text-warning fs-1";
+                quoteBox.classList.add('d-none');
+            } else {
+                resultTitle.innerText = "Keep Learning!";
+                resultIcon.className = "bi bi-exclamation-triangle-fill text-danger fs-1";
+
+                const motivationQuotes = [
+                    "Every mistake is a step closer to mastery. Keep practicing, and you will get there!",
+                    "Failure is simply the opportunity to begin again, this time more intelligently.",
+                    "Success is the sum of small efforts, repeated day in and day out. Stay dedicated!",
+                    "It does not matter how slowly you go as long as you do not stop. Keep pushing!",
+                    "Believe you can and you're halfway there. Keep coding, you got this!"
+                ];
+                // Select consistent index of quotes based on score
+                const randomQuote = motivationQuotes[Math.floor((score * 7) % motivationQuotes.length)];
+                quoteText.innerText = `"${randomQuote}"`;
+                quoteBox.classList.remove('d-none');
+            }
+
+            renderResultsPage();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+    }
+
+    // Category card click
+    function selectCategory(cat) {
+        navigateToView('difficulty', cat);
+    }
+
+    // Difficulty card click
+    function startQuiz(difficulty) {
+        selectedAnswers = {};
+        isEvaluated = false;
+        const poolCopy = [...mcqQuestions[activeCategory][difficulty]];
+        shuffleArray(poolCopy);
+        activeQuestions = poolCopy.slice(0, 12);
+
+        navigateToView('quiz', activeCategory, difficulty);
+    }
+
+    // In-page back arrow triggers
+    function backToCategories() {
+        history.back();
+    }
+
+    function backToDifficulty() {
+        history.back();
+    }
+
+    // Reset button click reloads the URL for a fresh challenge
+    function resetToCategories() {
+        window.location.href = '/coding-practice';
+    }
+
+    // Render active questions list
+    function renderQuestions() {
+        const listDiv = document.getElementById('questions-list');
+        listDiv.innerHTML = '';
+
+        activeQuestions.forEach((qObj, qIdx) => {
+            const card = document.createElement('div');
+            card.className = 'question-card animate-fade-in';
+            card.id = `q-card-${qIdx}`;
+
+            const qTitle = document.createElement('h5');
+            qTitle.className = 'fw-bold mb-3';
+            qTitle.innerText = `${qIdx + 1}. ${qObj.q}`;
+            card.appendChild(qTitle);
+
+            const optionsDiv = document.createElement('div');
+            optionsDiv.className = 'options-container';
+
+            qObj.options.forEach((optText, optIdx) => {
+                const optItem = document.createElement('div');
+                optItem.className = 'option-item';
+                optItem.id = `q-${qIdx}-opt-${optIdx}`;
+                optItem.innerText = optText;
+
+                if (selectedAnswers[qIdx] === optIdx) {
+                    optItem.classList.add('selected');
+                }
+
+                optItem.onclick = () => {
+                    if (isEvaluated) return;
+
+                    qObj.options.forEach((_, sIdx) => {
+                        const sib = document.getElementById(`q-${qIdx}-opt-${sIdx}`);
+                        sib.classList.remove('selected');
+                    });
+
+                    optItem.classList.add('selected');
+                    selectedAnswers[qIdx] = optIdx;
+                };
+
+                optionsDiv.appendChild(optItem);
+            });
+
+            card.appendChild(optionsDiv);
+            listDiv.appendChild(card);
+        });
+    }
+
+    // Evaluate answers
+    function evaluateQuiz() {
+        const questions = activeQuestions;
+
+        // Ensure all 12 questions answered
+        let unansweredCount = 0;
+        for (let i = 0; i < questions.length; i++) {
+            if (selectedAnswers[i] === undefined) {
+                unansweredCount++;
+            }
+        }
+
+        if (unansweredCount > 0) {
+            window.showToast("Incomplete Test", `Please answer all 12 questions before evaluating. (${unansweredCount} remaining)`, "warning");
+            return;
+        }
+
+        isEvaluated = true;
+
+        // Route state update
+        navigateToView('results', activeCategory, activeDifficulty);
+
+        // Score check for toast
+        let score = 0;
+        activeQuestions.forEach((qObj, qIdx) => {
+            if (selectedAnswers[qIdx] === qObj.correct) {
+                score++;
+            }
+        });
+        window.showToast("Evaluation Finished", `You scored ${score} out of 12. Check details on the report page.`, "success");
+    }
+
+    // Render results view questions
+    function renderResultsPage() {
+        const resultsListDiv = document.getElementById('results-questions-list');
+        resultsListDiv.innerHTML = '';
+
+        const questions = activeQuestions;
+
+        questions.forEach((qObj, qIdx) => {
+            const userAns = selectedAnswers[qIdx];
+            const correctAns = qObj.correct;
+
+            const card = document.createElement('div');
+            card.className = 'question-card p-4 mb-4';
+
+            const qTitle = document.createElement('h5');
+            qTitle.className = 'fw-bold mb-3';
+            qTitle.innerText = `${qIdx + 1}. ${qObj.q}`;
+            card.appendChild(qTitle);
+
+            const optionsDiv = document.createElement('div');
+            optionsDiv.className = 'options-container mb-3';
+
+            qObj.options.forEach((optText, optIdx) => {
+                const optItem = document.createElement('div');
+                optItem.className = 'option-item py-2.5 px-3 rounded mb-2 border d-flex justify-content-between align-items-center';
+                optItem.innerText = optText;
+
+                if (optIdx === correctAns) {
+                    optItem.classList.add('correct');
+                    const checkIcon = document.createElement('i');
+                    checkIcon.className = 'bi bi-check-circle-fill text-success';
+                    optItem.appendChild(checkIcon);
+                } else if (optIdx === userAns) {
+                    optItem.classList.add('incorrect');
+                    const crossIcon = document.createElement('i');
+                    crossIcon.className = 'bi bi-x-circle-fill text-danger';
+                    optItem.appendChild(crossIcon);
+                } else {
+                    optItem.style.opacity = '0.75';
+                }
+
+                optionsDiv.appendChild(optItem);
+            });
+            card.appendChild(optionsDiv);
+
+            const feedbackDiv = document.createElement('div');
+            if (userAns === correctAns) {
+                feedbackDiv.className = 'alert alert-success border-start border-success border-3 p-3 mb-0';
+                feedbackDiv.innerHTML = `
+                    <p class="mb-0 fw-bold text-success"><i class="bi bi-check-circle-fill me-1"></i> Correct Option</p>
+                `;
+            } else {
+                feedbackDiv.className = 'alert alert-danger border-start border-danger border-3 p-3 mb-0';
+                feedbackDiv.innerHTML = `
+                    <p class="mb-1 fw-bold text-danger"><i class="bi bi-x-circle-fill me-1"></i> Incorrect Option Selected</p>
+                    <p class="mb-1"><strong>Your Choice:</strong> ${qObj.options[userAns] || 'Unanswered'}</p>
+                    <p class="mb-2"><strong>The Correct Option Was:</strong> <span class="fw-semibold text-success">${qObj.options[correctAns]}</span></p>
+                    <hr class="my-2 text-secondary">
+                    <p class="mb-0 small text-secondary"><strong>Explanation:</strong> ${qObj.explanation}</p>
+                `;
+            }
+            card.appendChild(feedbackDiv);
+
+            resultsListDiv.appendChild(card);
+        });
+    }
+
+    // Intercept back actions
+    window.addEventListener('popstate', (event) => {
+        if (event.state) {
+            applyViewState(event.state);
+        } else {
+            const params = getUrlParams();
+            if (params.category && params.difficulty) {
+                applyViewState({ view: params.view || 'quiz', category: params.category, difficulty: params.difficulty });
+            } else if (params.category) {
+                applyViewState({ view: 'difficulty', category: params.category });
+            } else {
+                applyViewState({ view: 'category' });
+            }
+        }
+    });
+
+    // Handle initialization on window load
+    document.addEventListener('DOMContentLoaded', () => {
+        const params = getUrlParams();
+        let initialView = 'category';
+        if (params.category && params.difficulty) {
+            initialView = params.view || 'quiz';
+        } else if (params.category) {
+            initialView = 'difficulty';
+        }
+
+        const initialState = { view: initialView, category: params.category, difficulty: params.difficulty };
+        
+        let url = window.location.pathname;
+        const urlParams = [];
+        if (params.category) urlParams.push(`category=${params.category}`);
+        if (params.difficulty) urlParams.push(`difficulty=${params.difficulty}`);
+        if (params.view) urlParams.push(`view=${params.view}`);
+        if (urlParams.length > 0) {
+            url += '?' + urlParams.join('&');
+        }
+        
+        history.replaceState(initialState, '', url);
+        applyViewState(initialState);
+    });
+</script>
+{% endblock %}

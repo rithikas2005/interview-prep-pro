@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+
+{% block title %}Register - InterviewPrep Pro{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center align-items-center py-5">
+    <div class="col-md-6">
+        <div class="custom-card p-4 p-md-5 shadow-lg animate-fade-in">
+            <div class="text-center mb-4">
+                <i class="bi bi-person-plus-fill text-primary-custom" style="font-size: 3rem;"></i>
+                <h3 class="mt-3 fw-bold">Create Account</h3>
+                <p class="text-secondary">Join InterviewPrep Pro to start your 30-day prep</p>
+            </div>
+            
+            <form action="{{ url_for('register') }}" method="POST">
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label for="username" class="form-label fw-medium">Username</label>
+                        <input type="text" class="form-control" id="username" name="username" placeholder="Choose a username" required style="border-color: var(--border-color); background-color: var(--bg-secondary); color: var(--text-primary);">
+                    </div>
+                    
+                    <div class="col-md-6 mb-3">
+                        <label for="email" class="form-label fw-medium">Email Address</label>
+                        <input type="email" class="form-control" id="email" name="email" placeholder="name@example.com" required style="border-color: var(--border-color); background-color: var(--bg-secondary); color: var(--text-primary);">
+                    </div>
+                </div>
+                
+                <div class="mb-3">
+                    <label for="password" class="form-label fw-medium">Password</label>
+                    <input type="password" class="form-control" id="password" name="password" placeholder="Create a strong password" required style="border-color: var(--border-color); background-color: var(--bg-secondary); color: var(--text-primary);">
+                </div>
+                
+                <hr class="my-4" style="border-color: var(--border-color);">
+                
+                <div class="mb-3">
+                    <label for="security_question" class="form-label fw-medium">Security Question <small class="text-secondary">(Used for password recovery)</small></label>
+                    <select class="form-select" id="security_question" name="security_question" required style="border-color: var(--border-color); background-color: var(--bg-secondary); color: var(--text-primary);">
+                        <option value="" disabled selected>Select a security question</option>
+                        <option value="What was the name of your first pet?">What was the name of your first pet?</option>
+                        <option value="What is your mother's maiden name?">What is your mother's maiden name?</option>
+                        <option value="What city were you born in?">What city were you born in?</option>
+                        <option value="What was the name of your first school?">What was the name of your first school?</option>
+                        <option value="What is your favorite book?">What is your favorite book?</option>
+                    </select>
+                </div>
+                
+                <div class="mb-4">
+                    <label for="security_answer" class="form-label fw-medium">Security Answer</label>
+                    <input type="text" class="form-control" id="security_answer" name="security_answer" placeholder="Enter your answer" required style="border-color: var(--border-color); background-color: var(--bg-secondary); color: var(--text-primary);">
+                </div>
+                
+                <button type="submit" class="btn btn-primary-custom w-100 py-2.5 fw-semibold mb-3">
+                    <i class="bi bi-person-check-fill me-2"></i>Create Account
+                </button>
+            </form>
+            
+            <div class="text-center mt-3">
+                <span class="text-secondary">Already have an account?</span>
+                <a href="{{ url_for('login') }}" class="text-primary-custom text-decoration-none fw-semibold">Sign In</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

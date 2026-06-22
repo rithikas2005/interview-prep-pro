@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+
+{% block title %}Analytics - InterviewPrep Pro{% endblock %}
+
+{% block header_title %}Analytics Dashboard{% endblock %}
+
+{% block content %}
+{% if not setup_completed %}
+<!-- Warning Banner for Unconfigured Setup -->
+<div class="row">
+    <div class="col-12 animate-fade-in">
+        <div class="custom-card text-center py-5">
+            <i class="bi bi-pie-chart-fill text-muted" style="font-size: 4rem;"></i>
+            <h3 class="mt-4 fw-bold">Analytics Unavailable</h3>
+            <p class="text-secondary mb-4">Complete the interview setup to begin tracking your preparation metrics and unlock charts.</p>
+            <a href="{{ url_for('setup') }}" class="btn btn-primary-custom"><i class="bi bi-sliders me-2"></i>Configure Setup</a>
+        </div>
+    </div>
+</div>
+{% else %}
+<div class="row g-4 animate-fade-in">
+    <!-- Row 1: Key stats cards -->
+    <div class="col-md-3">
+        <div class="custom-card py-3.5 text-center">
+            <span class="text-secondary small d-block">Study Hours Logged</span>
+            <h3 class="fw-bold mt-1 mb-0 text-primary-custom">{{ total_study_hours }} hrs</h3>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="custom-card py-3.5 text-center">
+            <span class="text-secondary small d-block">Task Completion Rate</span>
+            <h3 class="fw-bold mt-1 mb-0 text-success">{{ task_stats.pct }}%</h3>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="custom-card py-3.5 text-center">
+            <span class="text-secondary small d-block">Challenges Solved</span>
+            <h3 class="fw-bold mt-1 mb-0 text-info">{{ challenges_solved }}</h3>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="custom-card py-3.5 text-center">
+            <span class="text-secondary small d-block">Readiness Index</span>
+            <h3 class="fw-bold mt-1 mb-0 text-warning">{{ readiness_score }}%</h3>
+        </div>
+    </div>
+    
+    <!-- Row 2: Two Pie Charts side by side -->
+    <div class="col-md-6">
+        <div class="custom-card">
+            <div class="card-title">
+                <span>Overall Preparation Breakdown</span>
+                <span class="text-secondary small">Key Metrics (%)</span>
+            </div>
+            <div style="height: 350px; position: relative;">
+                <canvas id="progressCompletionChart"></canvas>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="custom-card">
+            <div class="card-title">
+                <span>Category Strengths & Weaknesses</span>
+                <span class="text-secondary small">Topic Readiness</span>
+            </div>
+            <div style="height: 350px; position: relative;">
+                <canvas id="strengthsWeaknessesChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if setup_completed %}
+<!-- Chart.js CDN -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<!-- Custom Chart Manager -->
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        // Parse python variables injected into JSON structure
+        const dailyStudyData = {{ daily_study_data|tojson }};
+        const weeklyStudyData = {{ weekly_study_data|tojson }};
+        const taskStats = {{ task_stats|tojson }};
+        const topicsData = {{ topics_data|tojson }};
+        const studyHoursPct = {{ study_hours_pct|tojson }};
+        const completionPct = {{ completion_pct|tojson }};
+        const notesPct = {{ notes_pct|tojson }};
+        const examPct = {{ exam_pct|tojson }};
+        
+        // Initialize charts using values
+        window.initAnalyticsCharts(dailyStudyData, weeklyStudyData, taskStats, topicsData, studyHoursPct, completionPct, notesPct, examPct);
+    });
+</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+
+{% block title %}Save Prep Roadmap - InterviewPrep Pro{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center align-items-center py-5">
+    <div class="col-md-7">
+        <div class="custom-card p-4 p-md-5 shadow-lg animate-fade-in">
+            <!-- Header Section -->
+            <div class="text-center mb-4">
+                <i class="bi bi-cpu-fill text-success" style="font-size: 3rem;"></i>
+                <h3 class="mt-3 fw-bold">Diagnostics Complete!</h3>
+                <p class="text-secondary">Save your personalized study scheduler</p>
+            </div>
+            
+            <!-- Analysis Summary -->
+            <div class="p-4 rounded border mb-4" style="background-color: rgba(16, 185, 129, 0.03); border-color: rgba(16, 185, 129, 0.2) !important;">
+                <h6 class="fw-bold text-success mb-3"><i class="bi bi-shield-check me-2"></i>Capability Analysis Results</h6>
+                <div class="row g-3">
+                    <div class="col-6 col-sm-4">
+                        <span class="text-secondary small d-block">Diagnostic Score</span>
+                        <strong class="text-primary-custom" style="font-size: 1.1rem;">{{ score }}%</strong>
+                    </div>
+                    <div class="col-6 col-sm-4">
+                        <span class="text-secondary small d-block">Analyzed Level</span>
+                        <span class="badge bg-primary-custom">{{ skill_level }} Tier</span>
+                    </div>
+                    <div class="col-12 col-sm-4">
+                        <span class="text-secondary small d-block">Learning Stability</span>
+                        <span class="text-success fw-bold small">{{ stability }}</span>
+                    </div>
+                </div>
+                <div class="mt-3 pt-2.5 border-top" style="border-top: 1px dashed var(--border-color) !important;">
+                    <span class="text-secondary small d-block">Condition Summary</span>
+                    <p class="mb-0 text-dark-emphasis small fw-medium">{{ condition }}</p>
+                </div>
+            </div>
+            
+            <form action="{{ url_for('register_trial') }}" method="POST">
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label for="username" class="form-label fw-medium">Username</label>
+                        <input type="text" class="form-control" id="username" name="username" placeholder="Choose a username" required style="border-color: var(--border-color); background-color: var(--bg-secondary); color: var(--text-primary);">
+                    </div>
+                    
+                    <div class="col-md-6 mb-3">
+                        <label for="email" class="form-label fw-medium">Email Address</label>
+                        <input type="email" class="form-control" id="email" name="email" placeholder="name@example.com" required style="border-color: var(--border-color); background-color: var(--bg-secondary); color: var(--text-primary);">
+                    </div>
+                </div>
+                
+                <div class="mb-3">
+                    <label for="password" class="form-label fw-medium">Choose Password</label>
+                    <input type="password" class="form-control" id="password" name="password" placeholder="Min 6 characters" required style="border-color: var(--border-color); background-color: var(--bg-secondary); color: var(--text-primary);">
+                </div>
+                
+                <hr class="my-4" style="border-color: var(--border-color);">
+                
+                <div class="mb-3">
+                    <label for="security_question" class="form-label fw-medium">Security Question <small class="text-secondary">(Used for password recovery)</small></label>
+                    <select class="form-select" id="security_question" name="security_question" required style="border-color: var(--border-color); background-color: var(--bg-secondary); color: var(--text-primary);">
+                        <option value="" disabled selected>Select a security question</option>
+                        <option value="What was the name of your first pet?">What was the name of your first pet?</option>
+                        <option value="What is your mother's maiden name?">What is your mother's maiden name?</option>
+                        <option value="What city were you born in?">What city were you born in?</option>
+                        <option value="What was the name of your first school?">What was the name of your first school?</option>
+                        <option value="What is your favorite book?">What is your favorite book?</option>
+                    </select>
+                </div>
+                
+                <div class="mb-4">
+                    <label for="security_answer" class="form-label fw-medium">Security Answer</label>
+                    <input type="text" class="form-control" id="security_answer" name="security_answer" placeholder="Enter your answer" required style="border-color: var(--border-color); background-color: var(--bg-secondary); color: var(--text-primary);">
+                </div>
+                
+                <button type="submit" class="btn btn-primary-custom w-100 py-3 fw-bold mb-3 shadow">
+                    <i class="bi bi-save-fill me-2"></i> Save My Roadmap & Open Dashboard
+                </button>
+            </form>
+            
+        </div>
+    </div>
+</div>
+{% endblock %}

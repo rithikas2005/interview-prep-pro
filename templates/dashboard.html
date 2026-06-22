@@ -1,0 +1,451 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - InterviewPrep Pro{% endblock %}
+
+{% block header_title %}Preparation Dashboard{% endblock %}
+
+{% block content %}
+{% if not current_user.setup_completed %}
+<!-- Warning Banner for Unconfigured Setup -->
+<div class="row">
+    <div class="col-12 animate-fade-in">
+        <div class="custom-card text-center py-5">
+            <i class="bi bi-calendar-x text-muted" style="font-size: 4rem;"></i>
+            <h3 class="mt-4 fw-bold">Let's Get Started!</h3>
+            <p class="text-secondary mb-4">You haven't generated a study plan yet. Complete the interview setup to create your customized 30-day roadmap.</p>
+            <a href="{{ url_for('setup') }}" class="btn btn-primary-custom btn-lg"><i class="bi bi-sliders me-2"></i>Configure Interview Setup</a>
+        </div>
+    </div>
+</div>
+{% else %}
+<!-- Main Dashboard Layout -->
+<div class="row g-4 animate-fade-in">
+    <!-- Row 1: Countdown and Quick stats -->
+    <div class="col-lg-8">
+        <div class="custom-card h-100 d-flex flex-column justify-content-between" style="background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.08), rgba(var(--accent-rgb), 0.01));">
+            <div>
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                    <div>
+                        <h4 class="fw-bold mb-1">Targeting {{ current_user.company_name }}</h4>
+                        <span class="badge bg-primary-custom">{{ current_user.experience_level }} Tracker</span>
+                        <span class="badge bg-secondary text-dark">{{ current_user.skill_level }} Tier</span>
+                    </div>
+                    <div class="text-end">
+                        <span class="text-secondary small">Interview Date</span>
+                        <h6 class="mb-0 fw-bold">{{ current_user.interview_date.strftime('%d %b, %Y') }}</h6>
+                    </div>
+                </div>
+                
+                <!-- Live Countdown -->
+                <div class="row g-2 my-4 text-center">
+                    <div class="col-3">
+                        <div class="p-3 bg-body border rounded shadow-sm">
+                            <h2 class="mb-0 fw-bold text-primary-custom" id="cd-days">00</h2>
+                            <small class="text-secondary" style="font-size: 0.75rem;">Days</small>
+                        </div>
+                    </div>
+                    <div class="col-3">
+                        <div class="p-3 bg-body border rounded shadow-sm">
+                            <h2 class="mb-0 fw-bold text-primary-custom" id="cd-hours">00</h2>
+                            <small class="text-secondary" style="font-size: 0.75rem;">Hours</small>
+                        </div>
+                    </div>
+                    <div class="col-3">
+                        <div class="p-3 bg-body border rounded shadow-sm">
+                            <h2 class="mb-0 fw-bold text-primary-custom" id="cd-mins">00</h2>
+                            <small class="text-secondary" style="font-size: 0.75rem;">Mins</small>
+                        </div>
+                    </div>
+                    <div class="col-3">
+                        <div class="p-3 bg-body border rounded shadow-sm">
+                            <h2 class="mb-0 fw-bold text-primary-custom" id="cd-secs">00</h2>
+                            <small class="text-secondary" style="font-size: 0.75rem;">Secs</small>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="mt-4 pt-3 border-top" style="border-color: rgba(var(--accent-rgb), 0.15) !important;">
+                    <h6 class="fw-bold mb-3 text-primary-custom"><i class="bi bi-cpu me-2"></i>Free Trial Analysis Results</h6>
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <div class="p-2.5 rounded bg-body-tertiary border text-start">
+                                <span class="text-secondary small d-block" style="font-size: 0.75rem;">Analyzed Condition</span>
+                                <span class="fw-semibold text-truncate d-block" style="font-size: 0.82rem;" title="{{ current_user.analyzed_condition or 'Ready for Prep' }}">
+                                    {{ current_user.analyzed_condition or 'Ready for Prep' }}
+                                </span>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="p-2.5 rounded bg-body-tertiary border text-start">
+                                <span class="text-secondary small d-block" style="font-size: 0.75rem;">Learning Stability</span>
+                                <span class="fw-semibold text-truncate d-block" style="font-size: 0.82rem;" title="{{ current_user.analyzed_stability or 'Stable' }}">
+                                    {{ current_user.analyzed_stability or 'Stable' }}
+                                </span>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="p-2.5 rounded bg-body-tertiary border text-start">
+                                <span class="text-secondary small d-block" style="font-size: 0.75rem;">Practice Session (Daily)</span>
+                                <span class="fw-semibold text-truncate d-block" style="font-size: 0.82rem;">
+                                    <i class="bi bi-clock me-1 text-primary-custom"></i> {{ current_user.preferred_study_time or '09:00 AM - 11:00 AM' }} (2 Hrs)
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="mt-3">
+                <i class="bi bi-chat-quote-fill text-primary-custom me-2" style="font-size: 1.25rem;"></i>
+                <span class="fst-italic text-secondary" id="motivational-quote" style="font-size: 0.95rem;">"Code is like humor. When you have to explain it, it’s bad." – Cory House</span>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Readiness Score Widget -->
+    <div class="col-lg-4">
+        <div class="custom-card text-center h-100 d-flex flex-column justify-content-between p-4">
+            <h5 class="fw-bold mb-2">Readiness Score</h5>
+            
+            <div class="my-3 position-relative d-inline-flex align-items-center justify-content-center mx-auto" style="width: 140px; height: 140px;">
+                <svg width="140" height="140" class="transform -rotate-90">
+                    <circle cx="70" cy="70" r="58" stroke="var(--border-color)" stroke-width="10" fill="transparent" />
+                    <circle cx="70" cy="70" r="58" stroke="var(--accent-color)" stroke-width="10" fill="transparent" 
+                            stroke-dasharray="364.4" 
+                            stroke-dashoffset="{{ 364.4 - (364.4 * readiness_score / 100) }}" 
+                            stroke-linecap="round"
+                            style="transition: stroke-dashoffset 1s ease-out;" />
+                </svg>
+                <div class="position-absolute text-center">
+                    <h2 class="mb-0 fw-bold">{{ readiness_score }}%</h2>
+                    <small class="text-secondary" style="font-size: 0.75rem;">Ready</small>
+                </div>
+            </div>
+            
+            <p class="text-secondary mb-0 small" style="line-height: 1.4;">
+                Score increases as you complete daily plans, custom checklist tasks, and coding challenges.
+            </p>
+        </div>
+    </div>
+    
+    <!-- Row 2: Today's Topic, Checklist & Weekly progress -->
+    <div class="col-md-6 col-lg-4">
+        <!-- Today's Study Planner Quick Card -->
+        <div class="custom-card h-100 d-flex flex-column justify-content-between">
+            <div>
+                <div class="card-title">
+                    <span>Today's Study Topic</span>
+                    <span class="badge bg-success-subtle text-success">Day {{ today_plan.day_number if today_plan else 'N/A' }}</span>
+                </div>
+                {% if today_plan %}
+                    <h6 class="fw-bold text-primary-custom mb-2">{{ today_plan.topic }}</h6>
+                    <p class="text-secondary mb-3 text-truncate-3" style="font-size: 0.88rem; line-height: 1.5;">
+                        {{ today_plan.description }}
+                    </p>
+                    <div class="text-secondary mb-3" style="font-size: 0.85rem;">
+                        <i class="bi bi-clock me-1 text-primary-custom"></i> <strong>Duration:</strong> {{ today_plan.hours_allocated }} Hours
+                    </div>
+                {% else %}
+                    <p class="text-secondary mb-4">No specific study plan scheduled for today.</p>
+                {% endif %}
+            </div>
+            
+            <div>
+                {% if today_plan %}
+                    {% if today_plan.is_completed %}
+                    <div class="alert alert-success border-0 py-2 d-flex align-items-center mb-0" style="background-color: rgba(16, 185, 129, 0.05); color: var(--success); font-size: 0.85rem;">
+                        <i class="bi bi-check-circle-fill me-2"></i> Completed for today!
+                    </div>
+                    {% else %}
+                    <form action="{{ url_for('complete_study_day', day_id=today_plan.id) }}" method="POST">
+                        <button type="submit" class="btn btn-primary-custom w-100"><i class="bi bi-journal-check me-2"></i>Complete Study Session</button>
+                    </form>
+                    {% endif %}
+                {% else %}
+                    <a href="{{ url_for('study_planner') }}" class="btn btn-secondary-custom w-100">Go to Planner</a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6 col-lg-4">
+        <!-- Quick Task Manager Board -->
+        <div class="custom-card h-100 d-flex flex-column justify-content-between">
+            <div>
+                <div class="card-title">
+                    <span>Priority Tasks</span>
+                    <a href="{{ url_for('task_manager') }}" class="text-primary-custom text-decoration-none small">View all</a>
+                </div>
+                <div style="max-height: 200px; overflow-y: auto;">
+                    {% if recent_tasks %}
+                        <ul class="list-group list-group-flush">
+                            {% for task in recent_tasks %}
+                            <li class="list-group-item bg-transparent border-0 px-0 py-2 d-flex justify-content-between align-items-center">
+                                <div class="d-flex align-items-center text-truncate">
+                                    <form action="{{ url_for('toggle_task_dashboard', task_id=task.id) }}" method="POST" class="me-2">
+                                        <button type="submit" class="btn btn-link p-0 text-secondary" style="font-size: 1.15rem;">
+                                            <i class="bi {% if task.is_completed %}bi-check-circle-fill text-success{% else %}bi-circle{% endif %}"></i>
+                                        </button>
+                                    </form>
+                                    <span class="text-truncate {% if task.is_completed %}text-decoration-line-through text-muted{% endif %}" style="font-size: 0.9rem;">
+                                        {{ task.title }}
+                                    </span>
+                                </div>
+                                <span class="badge badge-priority priority-{{ task.priority.lower() }}">{{ task.priority }}</span>
+                            </li>
+                            {% endfor %}
+                        </ul>
+                    {% else %}
+                        <div class="text-center py-4 text-secondary">
+                            <i class="bi bi-clipboard-x text-muted" style="font-size: 2rem;"></i>
+                            <p class="mb-0 mt-2 small">No active pending tasks!</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <form action="{{ url_for('add_task_dashboard') }}" method="POST" class="mt-3">
+                <div class="input-group">
+                    <input type="text" class="form-control" name="title" placeholder="Add a quick task..." required 
+                           style="border-color: var(--border-color); background-color: var(--bg-secondary); color: var(--text-primary); font-size: 0.9rem;">
+                    <button class="btn btn-primary-custom" type="submit"><i class="bi bi-plus"></i></button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <div class="col-md-12 col-lg-4">
+        <!-- Weekly Roadmap Tracker -->
+        <div class="custom-card h-100">
+            <h5 class="fw-bold mb-3">Weekly Roadmap</h5>
+            <div class="vstack gap-3 mt-3">
+                {% for week in [1, 2, 3, 4] %}
+                <div>
+                    {% set week_titles = {
+                        1: "Python Fundamentals",
+                        2: "Advanced Python & DB",
+                        3: "Full Stack Development",
+                        4: "Interview Prep"
+                    } %}
+                    {% set week_completed = week_progress[week].completed %}
+                    {% set week_total = week_progress[week].total %}
+                    {% set week_pct = week_progress[week].pct %}
+                    
+                    <div class="d-flex justify-content-between mb-1" style="font-size: 0.85rem;">
+                        <span class="fw-medium">Week {{ week }}: {{ week_titles[week] }}</span>
+                        <span class="text-secondary font-monospace">{{ week_completed }}/{{ week_total }} Days ({{ week_pct }}%)</span>
+                    </div>
+                    <div class="progress-bar-custom">
+                        <div class="progress-fill bg-primary-custom" style="width: {{ week_pct }}%;"></div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Row 3: Activities & Study stats -->
+    <div class="col-md-6">
+        <!-- Recent Activities list -->
+        <div class="custom-card h-100">
+            <h5 class="fw-bold mb-3"><i class="bi bi-clock-history me-2 text-primary-custom"></i>Recent Activity</h5>
+            <div style="max-height: 250px; overflow-y: auto;">
+                {% if activities %}
+                    <div class="position-relative ps-3 border-start ms-2 py-2">
+                        {% for activity in activities %}
+                        <div class="mb-3 position-relative">
+                            <div class="position-absolute bg-primary-custom rounded-circle" style="width: 8px; height: 8px; left: -18px; top: 6px;"></div>
+                            <div class="d-flex justify-content-between mb-0.5">
+                                <span class="fw-semibold" style="font-size: 0.88rem;">{{ activity.title }}</span>
+                                <small class="text-secondary" style="font-size: 0.75rem;">{{ activity.time }}</small>
+                            </div>
+                            <p class="text-secondary mb-0" style="font-size: 0.8rem;">{{ activity.desc }}</p>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="text-center py-5 text-secondary">
+                        <i class="bi bi-journal-text text-muted" style="font-size: 2rem;"></i>
+                        <p class="mb-0 mt-2 small">Complete tasks, study resources, and coding problems to log actions.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <!-- Dashboard Progress Overview Card -->
+        <div class="custom-card h-100">
+            <h5 class="fw-bold mb-3"><i class="bi bi-graph-up-arrow me-2 text-primary-custom"></i>Prep Milestones</h5>
+            <div class="row text-center g-3 my-2">
+                <div class="col-6 col-sm-3">
+                    <div class="p-3 border rounded">
+                        <i class="bi bi-journal-code text-primary-custom" style="font-size: 1.5rem;"></i>
+                        <h4 class="fw-bold mt-2 mb-0">{{ counts.completed_days }}</h4>
+                        <small class="text-secondary" style="font-size: 0.72rem;">Days Studied</small>
+                    </div>
+                </div>
+                <div class="col-6 col-sm-3">
+                    <div class="p-3 border rounded">
+                        <i class="bi bi-code-square text-success" style="font-size: 1.5rem;"></i>
+                        <h4 class="fw-bold mt-2 mb-0">{{ counts.challenges_solved }}</h4>
+                        <small class="text-secondary" style="font-size: 0.72rem;">Challenges Solved</small>
+                    </div>
+                </div>
+                <div class="col-6 col-sm-3">
+                    <div class="p-3 border rounded">
+                        <i class="bi bi-pencil-square text-warning" style="font-size: 1.5rem;"></i>
+                        <h4 class="fw-bold mt-2 mb-0">{{ counts.notes_created }}</h4>
+                        <small class="text-secondary" style="font-size: 0.72rem;">Notes Taken</small>
+                    </div>
+                </div>
+                <div class="col-6 col-sm-3">
+                    <div class="p-3 border rounded">
+                        <i class="bi bi-patch-check text-info" style="font-size: 1.5rem;"></i>
+                        <h4 class="fw-bold mt-2 mb-0">{{ counts.interviews_taken }}</h4>
+                        <small class="text-secondary" style="font-size: 0.72rem;">Mocks Completed</small>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="mt-4">
+                <div class="d-flex justify-content-between mb-1" style="font-size: 0.85rem;">
+                    <span class="fw-semibold">Total Roadmap Completion</span>
+                    <span class="fw-bold">{{ roadmap_percent }}%</span>
+                </div>
+                <div class="progress-bar-custom" style="height: 12px;">
+                    <div class="progress-fill bg-success" style="width: {{ roadmap_percent }}%; background-color: var(--success) !important;"></div>
+                </div>
+            </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Row 4: Certifications & Industry References -->
+    <div class="col-12 mt-4">
+        <div class="custom-card">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold mb-0"><i class="bi bi-award-fill me-2 text-warning"></i>Python & Full Stack Prep Certifications</h5>
+                <span class="badge bg-warning text-dark">Completion Status: {{ roadmap_percent }}%</span>
+            </div>
+            
+            <div class="row g-4">
+                <!-- InterviewPrep Pro Completion Certificate -->
+                <div class="col-md-6">
+                    <div class="p-3 rounded border h-100 d-flex flex-column justify-content-between bg-body-tertiary" style="border-color: var(--border-color) !important;">
+                        <div>
+                            <div class="d-flex align-items-center mb-2">
+                                <i class="bi bi-patch-check-fill text-success me-2" style="font-size: 1.5rem;"></i>
+                                <h6 class="fw-bold mb-0">InterviewPrep Pro Certificate</h6>
+                            </div>
+                            <p class="text-secondary small mb-3">
+                                Earn a verified **Certificate of Completion** for the Python Preplanned 30-Day Interview Preparation upon reaching 100% roadmap completion.
+                            </p>
+                        </div>
+                        
+                        <div>
+                            {% if roadmap_percent == 100 %}
+                            <div class="d-flex gap-2">
+                                <a href="{{ url_for('download_certificate') }}" class="btn btn-success btn-sm w-100">
+                                    <i class="bi bi-download me-1"></i> Download Certificate
+                                </a>
+                            </div>
+                            {% else %}
+                            <button class="btn btn-secondary btn-sm w-100" disabled>
+                                <i class="bi bi-lock-fill me-1"></i> Unlock at 100% Completion (Current: {{ roadmap_percent }}%)
+                            </button>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Industry Standard Certifications (Google References) -->
+                <div class="col-md-6">
+                    <div class="p-3 rounded border h-100 bg-body-tertiary" style="border-color: var(--border-color) !important;">
+                        <h6 class="fw-bold mb-3"><i class="bi bi-google me-2 text-primary-custom"></i>Industry Reference Certifications</h6>
+                        <p class="text-secondary small mb-3">
+                            Completing this 30-day prep aligns with topics required for these common industry-standard certifications. Search Google to learn more:
+                        </p>
+                        
+                        <div class="vstack gap-2">
+                            <div class="d-flex justify-content-between align-items-center p-2 rounded bg-body border" style="font-size: 0.85rem; border-color: var(--border-color) !important;">
+                                <span><strong class="text-dark-emphasis">PCEP™</strong> – Entry-Level Python Programmer</span>
+                                <a href="https://www.google.com/search?q=PCEP+Certified+Entry-Level+Python+Programmer" target="_blank" class="btn btn-outline-secondary btn-sm py-0.5 px-2" style="font-size: 0.75rem;">
+                                    <i class="bi bi-search me-1"></i> Search
+                                </a>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center p-2 rounded bg-body border" style="font-size: 0.85rem; border-color: var(--border-color) !important;">
+                                <span><strong class="text-dark-emphasis">PCAP™</strong> – Certified Associate in Python</span>
+                                <a href="https://www.google.com/search?q=PCAP+Certified+Associate+in+Python+Programming" target="_blank" class="btn btn-outline-secondary btn-sm py-0.5 px-2" style="font-size: 0.75rem;">
+                                    <i class="bi bi-search me-1"></i> Search
+                                </a>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center p-2 rounded bg-body border" style="font-size: 0.85rem; border-color: var(--border-color) !important;">
+                                <span><strong class="text-dark-emphasis">Google IT Automation</strong> with Python Professional Certificate</span>
+                                <a href="https://www.google.com/search?q=Google+IT+Automation+with+Python+Professional+Certificate" target="_blank" class="btn btn-outline-secondary btn-sm py-0.5 px-2" style="font-size: 0.75rem;">
+                                    <i class="bi bi-search me-1"></i> Search
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if current_user.setup_completed %}
+<script>
+    // Motivational Quotes Repository
+    const quotes = [
+        { text: "Code is like humor. When you have to explain it, it’s bad.", author: "Cory House" },
+        { text: "Fix the cause, not the symptom.", author: "Steve Maguire" },
+        { text: "Simplicity is the soul of efficiency.", author: "Austin Freeman" },
+        { text: "Before software can be reusable it first has to be usable.", author: "Ralph Johnson" },
+        { text: "Make it work, make it right, make it fast.", author: "Kent Beck" },
+        { text: "Any fool can write code that a computer can understand. Good programmers write code that humans can understand.", author: "Martin Fowler" },
+        { text: "Knowledge is power, but practice is key.", author: "Full Stack Guru" },
+        { text: "Success is the sum of small efforts, repeated day in and day out.", author: "Robert Collier" }
+    ];
+
+    // Pick a random quote each load
+    const quoteIndex = Math.floor(Math.random() * quotes.length);
+    const quoteEl = document.getElementById('motivational-quote');
+    if (quoteEl) {
+        quoteEl.innerHTML = `"${quotes[quoteIndex].text}" – ${quotes[quoteIndex].author}`;
+    }
+
+    // Interview Countdown Timer
+    const interviewDate = new Date("{{ current_user.interview_date.strftime('%Y-%m-%d') }}T09:00:00").getTime();
+    
+    function updateCountdown() {
+        const now = new Date().getTime();
+        const distance = interviewDate - now;
+        
+        if (distance < 0) {
+            document.getElementById("cd-days").innerText = "00";
+            document.getElementById("cd-hours").innerText = "00";
+            document.getElementById("cd-mins").innerText = "00";
+            document.getElementById("cd-secs").innerText = "00";
+            return;
+        }
+        
+        const days = Math.floor(distance / (1000 * 60 * 60 * 24));
+        const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+        const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+        const seconds = Math.floor((distance % (1000 * 60)) / 1000);
+        
+        document.getElementById("cd-days").innerText = String(days).padStart(2, '0');
+        document.getElementById("cd-hours").innerText = String(hours).padStart(2, '0');
+        document.getElementById("cd-mins").innerText = String(minutes).padStart(2, '0');
+        document.getElementById("cd-secs").innerText = String(seconds).padStart(2, '0');
+    }
+    
+    updateCountdown();
+    setInterval(updateCountdown, 1000);
+</script>
+{% endif %}
+{% endblock %}

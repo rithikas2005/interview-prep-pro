@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+
+{% block title %}My Profile - InterviewPrep Pro{% endblock %}
+
+{% block header_title %}Profile Management{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- Left Column: Avatar & Basic Info -->
+    <div class="col-lg-4 mb-4">
+        <div class="custom-card text-center">
+            <div class="position-relative d-inline-block mx-auto mb-3">
+                <img src="{{ url_for('static', filename='profile_pics/' + current_user.profile_pic) }}" 
+                     class="rounded-circle shadow" style="width: 140px; height: 140px; object-fit: cover; border: 4px solid var(--accent-color);" alt="Avatar">
+            </div>
+            
+            <h4>{{ current_user.username }}</h4>
+            <p class="text-secondary mb-4">{{ current_user.email }}</p>
+            
+            <hr style="border-color: var(--border-color);">
+            
+            <form action="{{ url_for('update_profile_pic') }}" method="POST" enctype="multipart/form-data" class="text-start">
+                <label class="form-label fw-semibold" style="font-size: 0.9rem;">Upload Profile Photo</label>
+                <div class="input-group mb-3">
+                    <input type="file" class="form-control" name="profile_pic" accept="image/*" required style="border-color: var(--border-color); background-color: var(--bg-secondary); color: var(--text-primary); font-size: 0.9rem;">
+                    <button class="btn btn-primary-custom" type="submit">Update</button>
+                </div>
+            </form>
+            
+            {% if current_user.setup_completed %}
+            <div class="alert alert-success border-0 text-start mt-3" style="font-size: 0.85rem; background-color: rgba(16, 185, 129, 0.05); color: var(--success);">
+                <h6 class="alert-heading fw-bold mb-1"><i class="bi bi-calendar-check-fill me-1"></i>Active Prep</h6>
+                <div><strong>Company:</strong> {{ current_user.company_name }}</div>
+                <div><strong>Target Date:</strong> {{ current_user.interview_date.strftime('%d %b, %Y') }}</div>
+                <div><strong>Daily commitment:</strong> {{ current_user.daily_hours }} hrs</div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    
+    <!-- Right Column: Settings Forms -->
+    <div class="col-lg-8">
+        <!-- Account Details -->
+        <div class="custom-card mb-4">
+            <h5 class="fw-bold mb-3"><i class="bi bi-person-gear text-primary-custom me-2"></i>Account Details</h5>
+            <form action="{{ url_for('update_profile_details') }}" method="POST">
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label for="username" class="form-label fw-medium">Username</label>
+                        <input type="text" class="form-control" id="username" name="username" value="{{ current_user.username }}" required style="border-color: var(--border-color); background-color: var(--bg-secondary); color: var(--text-primary);">
+                    </div>
+                    
+                    <div class="col-md-6 mb-3">
+                        <label for="email" class="form-label fw-medium">Email Address</label>
+                        <input type="email" class="form-control" id="email" name="email" value="{{ current_user.email }}" required style="border-color: var(--border-color); background-color: var(--bg-secondary); color: var(--text-primary);">
+                    </div>
+                </div>
+                
+                <div class="row">
+                    <div class="col-md-12 mb-3">
+                        <label for="preferred_study_time" class="form-label fw-medium">Preferred Daily Study Time Slot (2 Hours of Practice)</label>
+                        <select class="form-select" id="preferred_study_time" name="preferred_study_time" required style="border-color: var(--border-color); background-color: var(--bg-secondary); color: var(--text-primary);">
+                            <option value="08:00 AM - 10:00 AM" {% if current_user.preferred_study_time == '08:00 AM - 10:00 AM' %}selected{% endif %}>08:00 AM - 10:00 AM (Morning Slot)</option>
+                            <option value="09:00 AM - 11:00 AM" {% if current_user.preferred_study_time == '09:00 AM - 11:00 AM' or not current_user.preferred_study_time %}selected{% endif %}>09:00 AM - 11:00 AM (Morning Core)</option>
+                            <option value="10:00 AM - 12:00 PM" {% if current_user.preferred_study_time == '10:00 AM - 12:00 PM' %}selected{% endif %}>10:00 AM - 12:00 PM (Late Morning)</option>
+                            <option value="02:00 PM - 04:00 PM" {% if current_user.preferred_study_time == '02:00 PM - 04:00 PM' %}selected{% endif %}>02:00 PM - 04:00 PM (Afternoon)</option>
+                            <option value="06:00 PM - 08:00 PM" {% if current_user.preferred_study_time == '06:00 PM - 08:00 PM' %}selected{% endif %}>06:00 PM - 08:00 PM (Evening Practice)</option>
+                            <option value="08:00 PM - 10:00 PM" {% if current_user.preferred_study_time == '08:00 PM - 10:00 PM' %}selected{% endif %}>08:00 PM - 10:00 PM (Night Core)</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <button type="submit" class="btn btn-primary-custom">
+                    <i class="bi bi-save me-2"></i>Save Account Details
+                </button>
+            </form>
+        </div>
+
+        <!-- Change Password -->
+        <div class="custom-card mb-4">
+            <h5 class="fw-bold mb-3"><i class="bi bi-key-fill text-warning me-2"></i>Change Password</h5>
+            <form action="{{ url_for('update_password') }}" method="POST">
+                <div class="mb-3">
+                    <label for="current_password" class="form-label fw-medium">Current Password</label>
+                    <input type="password" class="form-control" id="current_password" name="current_password" required style="border-color: var(--border-color); background-color: var(--bg-secondary); color: var(--text-primary);">
+                </div>
+                
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label for="new_password" class="form-label fw-medium">New Password</label>
+                        <input type="password" class="form-control" id="new_password" name="new_password" placeholder="Min 6 characters" required style="border-color: var(--border-color); background-color: var(--bg-secondary); color: var(--text-primary);">
+                    </div>
+                    
+                    <div class="col-md-6 mb-3">
+                        <label for="confirm_password" class="form-label fw-medium">Confirm New Password</label>
+                        <input type="password" class="form-control" id="confirm_password" name="confirm_password" required style="border-color: var(--border-color); background-color: var(--bg-secondary); color: var(--text-primary);">
+                    </div>
+                </div>
+                
+                <button type="submit" class="btn btn-warning" style="background-color: var(--warning); border: none; color: #fff;">
+                    <i class="bi bi-shield-check me-2"></i>Update Password
+                </button>
+            </form>
+        </div>
+
+        <!-- Security Question Update -->
+        <div class="custom-card">
+            <h5 class="fw-bold mb-3"><i class="bi bi-shield-lock-fill text-danger me-2"></i>Update Password Recovery Details</h5>
+            <form action="{{ url_for('update_security') }}" method="POST">
+                <div class="mb-3">
+                    <label for="security_question" class="form-label fw-medium">Security Question</label>
+                    <select class="form-select" id="security_question" name="security_question" required style="border-color: var(--border-color); background-color: var(--bg-secondary); color: var(--text-primary);">
+                        <option value="What was the name of your first pet?" {% if current_user.security_question == "What was the name of your first pet?" %}selected{% endif %}>What was the name of your first pet?</option>
+                        <option value="What is your mother's maiden name?" {% if current_user.security_question == "What is your mother's maiden name?" %}selected{% endif %}>What is your mother's maiden name?</option>
+                        <option value="What city were you born in?" {% if current_user.security_question == "What city were you born in?" %}selected{% endif %}>What city were you born in?</option>
+                        <option value="What was the name of your first school?" {% if current_user.security_question == "What was the name of your first school?" %}selected{% endif %}>What was the name of your first school?</option>
+                        <option value="What is your favorite book?" {% if current_user.security_question == "What is your favorite book?" %}selected{% endif %}>What is your favorite book?</option>
+                    </select>
+                </div>
+                
+                <div class="mb-3">
+                    <label for="security_answer" class="form-label fw-medium">Security Answer <small class="text-secondary">(Type new or leave blank to keep same)</small></label>
+                    <input type="text" class="form-control" id="security_answer" name="security_answer" placeholder="Enter answer details" style="border-color: var(--border-color); background-color: var(--bg-secondary); color: var(--text-primary);">
+                </div>
+                
+                <button type="submit" class="btn btn-danger" style="background-color: var(--danger); border: none;">
+                    <i class="bi bi-shield-slash-fill me-2"></i>Save Security Question
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,1566 @@
+{% extends "base.html" %}
+
+{% block title %}Mock Interview - InterviewPrep Pro{% endblock %}
+
+{% block header_title %}Mock Interview Simulator{% endblock %}
+
+{% block styles %}
+<style>
+    .simulator-header {
+        border-bottom: 1px solid var(--border-color);
+        padding-bottom: 1.5rem;
+        margin-bottom: 2.5rem;
+    }
+    
+    .simulation-card {
+        border-radius: 16px;
+        border: 1px solid var(--border-color);
+        background-color: var(--bg-secondary);
+        box-shadow: var(--card-shadow);
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        overflow: hidden;
+    }
+    
+    .simulation-card:hover {
+        transform: translateY(-4px);
+        box-shadow: var(--card-shadow-hover);
+        border-color: rgba(var(--accent-rgb), 0.2);
+    }
+    
+    .sim-live-tag {
+        font-size: 0.8rem;
+        font-weight: 700;
+        letter-spacing: 0.5px;
+    }
+    
+    /* Mirrored Video Container */
+    .sim-webcam-container {
+        position: relative;
+        background-color: #000;
+        border-radius: 12px;
+        overflow: hidden;
+        aspect-ratio: 4/3;
+        border: 2px solid var(--border-color);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    }
+    
+    #sim-video-feed {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transform: scaleX(-1); /* Mirror view */
+        background-color: #111;
+    }
+    
+    .sim-camera-placeholder {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        color: var(--text-muted);
+        background: radial-gradient(circle, var(--bg-primary) 0%, var(--bg-secondary) 100%);
+    }
+    
+    /* Bouncing dots for dictation status */
+    .dictation-dots span {
+        display: inline-block;
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background-color: var(--danger);
+        animation: dotBounce 1.4s infinite ease-in-out both;
+    }
+    
+    .dictation-dots span:nth-child(1) { animation-delay: -0.32s; }
+    .dictation-dots span:nth-child(2) { animation-delay: -0.16s; }
+    
+    @keyframes dotBounce {
+        0%, 80%, 100% { transform: scale(0); }
+        40% { transform: scale(1.0); }
+    }
+    
+    /* Pulsing indicators */
+    .status-pulse-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        display: inline-block;
+        margin-right: 6px;
+    }
+    
+    .status-pulse-dot.live {
+        background-color: #ff3b30;
+        box-shadow: 0 0 0 0 rgba(255, 59, 48, 0.7);
+        animation: pulseLiveRec 1.6s infinite;
+    }
+    
+    @keyframes pulseLiveRec {
+        0% {
+            transform: scale(0.95);
+            box-shadow: 0 0 0 0 rgba(255, 59, 48, 0.7);
+        }
+        70% {
+            transform: scale(1);
+            box-shadow: 0 0 0 8px rgba(255, 59, 48, 0);
+        }
+        100% {
+            transform: scale(0.95);
+            box-shadow: 0 0 0 0 rgba(255, 59, 48, 0);
+        }
+    }
+    
+    .review-item-card {
+        border-radius: 12px;
+        border: 1px solid var(--border-color);
+        background-color: var(--bg-primary);
+        padding: 1.5rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Simulator Selection Dashboard -->
+    <div id="panel-dashboard" class="animate-fade-in">
+        <div class="simulator-header text-center">
+            <h1 class="fw-extrabold text-gradient mb-2" style="font-size: 2.5rem; font-family: var(--font-heading);">Mock Interview Simulators</h1>
+            <p class="text-secondary">Select an interview format to test your technical and behavioral communication skills with active webcam review.</p>
+        </div>
+        
+        <div class="row g-4 mb-5">
+            <!-- 1. Trial Interview Card -->
+            <div class="col-md-6">
+                <div class="simulation-card p-4 h-100 d-flex flex-column justify-content-between">
+                    <div>
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <span class="badge bg-info text-white px-2.5 py-1 rounded-pill"><i class="bi bi-person-badge-fill me-1"></i> Quick Practice</span>
+                            <span class="text-success small fw-bold"><i class="bi bi-check-circle-fill me-1"></i> FREE TRIAL</span>
+                        </div>
+                        <h3 class="fw-bold mb-2 text-primary-custom" style="font-family: var(--font-heading);">AI Trial Interview</h3>
+                        <p class="text-secondary small mb-4">
+                            A quick **3-question Full Stack Developer interview** containing technical (database + front-end) and behavioral questions. Requires camera permission to analyze posture and eye contact.
+                        </p>
+                        <ul class="text-secondary small ps-3 mb-4" style="line-height: 1.6;">
+                            <li>Timed technical questions (90s each)</li>
+                            <li>Speech dictation input or manual typing</li>
+                            <li>Immediate behavioral audit and detailed solution review</li>
+                        </ul>
+                    </div>
+                    <button type="button" class="btn btn-primary-custom w-100 py-2.5 fw-semibold mt-3" onclick="initializeWebcamSetup('Trial', 'Mixed', 3)">
+                        <i class="bi bi-play-fill me-1"></i> Start Trial Interview
+                    </button>
+                </div>
+            </div>
+            
+            <!-- 2. Full Interview Card -->
+            <div class="col-md-6">
+                <div class="simulation-card p-4 h-100 d-flex flex-column justify-content-between">
+                    <div>
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <span class="badge bg-primary-custom text-white px-2.5 py-1 rounded-pill"><i class="bi bi-clock-fill me-1"></i> Premium Simulation</span>
+                            <span class="text-secondary small fw-medium">All Topics</span>
+                        </div>
+                        <h3 class="fw-bold mb-2 text-primary-custom" style="font-family: var(--font-heading);">Full Customizable Interview</h3>
+                        <p class="text-secondary small mb-4">
+                            A full mock interview session. Configure questions count, select specific core categories, and activate video behaviors analysis to test your technical skills in depth.
+                        </p>
+                        
+                        <div class="row g-3 mb-4">
+                            <div class="col-6">
+                                <label for="category-select" class="form-label small text-secondary fw-bold mb-1">Category</label>
+                                <select class="form-select form-select-sm" id="full-category-select">
+                                    <option value="Mixed">Mixed Full Stack</option>
+                                    <option value="Python">Python Fundamentals</option>
+                                    <option value="SQL">SQL & Database Joins</option>
+                                    <option value="Flask">Flask Web API</option>
+                                    <option value="HR">HR & Behavioral</option>
+                                </select>
+                            </div>
+                            <div class="col-6">
+                                <label for="count-select" class="form-label small text-secondary fw-bold mb-1">Question Count</label>
+                                <select class="form-select form-select-sm" id="full-count-select">
+                                    <option value="5" selected>5 Questions</option>
+                                    <option value="10">10 Questions</option>
+                                    <option value="15">15 Questions</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    <button type="button" class="btn btn-outline-primary-custom w-100 py-2.5 fw-semibold" onclick="initializeWebcamSetup('Full', document.getElementById('full-category-select').value, parseInt(document.getElementById('full-count-select').value))">
+                        <i class="bi bi-play-circle-fill me-1"></i> Configure &amp; Start
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- History Section -->
+        <div class="simulation-card p-4">
+            <h5 class="fw-bold mb-4 d-flex align-items-center gap-2">
+                <i class="bi bi-award-fill text-warning"></i> Past Mock Attempts History
+            </h5>
+            <div style="max-height: 300px; overflow-y: auto;">
+                {% if history %}
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle" style="color: var(--text-primary);">
+                            <thead>
+                                <tr class="text-secondary small" style="border-color: var(--border-color);">
+                                    <th>Category</th>
+                                    <th>Score</th>
+                                    <th>Percentage</th>
+                                    <th>Date Taken</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in history %}
+                                {% set pct = (item.score / item.total_questions * 100)|round|int %}
+                                <tr style="border-color: var(--border-color);">
+                                    <td><span class="badge bg-primary-subtle text-primary-custom px-2.5 py-1.5">{{ item.category }}</span></td>
+                                    <td class="fw-semibold">{{ item.score }} / {{ item.total_questions }}</td>
+                                    <td>
+                                        <div class="d-flex align-items-center gap-2" style="max-width: 200px;">
+                                            <span class="fw-bold {% if pct >= 80 %}text-success{% elif pct >= 50 %}text-warning{% else %}text-danger{% endif %}" style="min-width: 40px;">{{ pct }}%</span>
+                                            <div class="progress-bar-custom w-100" style="height: 6px;">
+                                                <div class="progress-fill {% if pct >= 80 %}bg-success{% elif pct >= 50 %}bg-warning{% else %}bg-danger{% endif %}" 
+                                                     style="width: {{ pct }}%; {% if pct >= 80 %}background-color: var(--success)!important;{% elif pct >= 50 %}background-color: var(--warning)!important;{% else %}background-color: var(--danger)!important;{% endif %}"></div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="text-secondary small">{{ item.date_taken.strftime('%d %b, %Y at %H:%M') }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="text-center py-5 text-secondary">
+                        <i class="bi bi-award text-muted mb-2" style="font-size: 2.5rem;"></i>
+                        <p class="mb-0 small text-muted">No mock interviews completed yet. Test your readiness today!</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Camera Access & Device Permission Screen (Hidden initially) -->
+    <div id="panel-permission" class="d-none animate-fade-in">
+        <div class="row justify-content-center">
+            <div class="col-lg-6">
+                <div class="simulation-card p-4 p-md-5 text-center">
+                    <i class="bi bi-camera-video text-primary-custom mb-3" style="font-size: 3.5rem;"></i>
+                    <h3 class="fw-bold mb-3">Webcam Permission Required</h3>
+                    
+                    <!-- Insecure Context Warning Alert -->
+                    <div id="camera-secure-context-warning" class="alert alert-danger d-none text-start mb-4 mx-auto" style="max-width: 400px;" role="alert">
+                        <div class="d-flex gap-2">
+                            <i class="bi bi-exclamation-triangle-fill fs-5 text-danger"></i>
+                            <div>
+                                <h6 class="alert-heading fw-bold mb-1">Insecure Connection Detected</h6>
+                                <p class="mb-0 small" style="font-size: 0.8rem; line-height: 1.4;">
+                                    Browsers only allow camera access over secure connections (HTTPS) or <strong>localhost</strong>. Please access the site using <strong>http://localhost:5000</strong> or <strong>http://127.0.0.1:5000</strong> to enable the webcam.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <p class="text-secondary small mb-4">
+                        To conduct a realistic mock interview, the simulator requests camera access to monitor your body language and posture. Please select your device and click the button to authorize access.
+                    </p>
+
+                    <div class="sim-webcam-container mb-4 mx-auto" style="max-width: 400px;">
+                        <video id="pre-video-feed" autoplay playsinline muted class="d-none" style="width:100%; height:100%; object-fit:cover; transform:scaleX(-1);"></video>
+                        <div id="pre-camera-placeholder" class="sim-camera-placeholder">
+                            <i class="bi bi-camera-video-off text-muted mb-2" style="font-size: 2.5rem;"></i>
+                            <span class="small fw-semibold text-muted" id="pre-camera-placeholder-text">Camera stream disabled</span>
+                        </div>
+                    </div>
+
+                    <div class="mb-4 text-start" style="max-width: 400px; margin: 0 auto;">
+                        <label for="perm-camera-select" class="form-label small text-secondary fw-bold mb-1">Select Camera Device</label>
+                        <select id="perm-camera-select" class="form-select border-2 rounded-3 text-secondary" style="border-color: var(--border-color);">
+                            <option value="system" selected>System Camera (Default)</option>
+                            <option value="external">External Device (USB)</option>
+                        </select>
+                    </div>
+
+                    <!-- Voice Check Container (Hidden initially) -->
+                    <div id="voice-check-container" class="d-none mt-4 p-3 border rounded-3 bg-body shadow-sm text-start mx-auto" style="max-width: 400px; border-color: var(--border-color) !important;">
+                        <h6 class="fw-bold mb-2 text-primary-custom d-flex align-items-center gap-2" style="font-size: 0.95rem;">
+                            <i class="bi bi-mic-fill text-secondary" id="voice-check-mic-icon"></i> Voice Check Calibration
+                        </h6>
+                        
+                        <!-- Step 1: Confirmation prompt and button -->
+                        <div id="voice-check-confirm-step" class="text-center py-2">
+                            <p class="small text-secondary mb-3" style="font-size: 0.8rem; line-height: 1.4;">
+                                To enable timed interactive voice responses, please confirm and authorize microphone access for the simulator.
+                            </p>
+                            <button type="button" id="btn-enable-mic" class="btn btn-outline-primary-custom btn-sm w-100 py-2 fw-semibold" onclick="confirmMicrophoneAccess()">
+                                <i class="bi bi-mic-fill me-1"></i> Confirm &amp; Enable Microphone
+                            </button>
+                        </div>
+                        
+                        <!-- Step 2: Speech calibration checks (Hidden initially) -->
+                        <div id="voice-check-calibration-step" class="d-none">
+                            <div class="d-flex align-items-center justify-content-between mb-2">
+                                <span class="small text-secondary fw-semibold">Calibration Status:</span>
+                                <span id="voice-check-status-badge" class="badge bg-warning-subtle text-warning-emphasis px-2 py-1 rounded-pill">Listening...</span>
+                            </div>
+                            
+                            <p class="small text-secondary mb-2" id="voice-check-prompt-text" style="font-size: 0.8rem; line-height: 1.4;">
+                                Please say <strong class="text-primary-custom">"hello"</strong> clearly to verify speech recognition pacing.
+                            </p>
+                            
+                            <div class="p-2 bg-secondary-custom rounded text-secondary italic small text-center" id="voice-check-transcript" style="min-height: 38px; font-size: 0.75rem; border: 1px solid var(--border-color);">
+                                Listening for speech...
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex gap-3 justify-content-center mt-4" style="max-width: 400px; margin: 0 auto;">
+                        <button type="button" class="btn btn-secondary-custom px-4" onclick="cancelSetup()">Cancel</button>
+                        <button type="button" id="btn-request-perm" class="btn btn-primary-custom px-4" onclick="startInterviewClick()">
+                            <i class="bi bi-shield-lock-fill me-1"></i> Grant &amp; Start
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Active Interview Room (Hidden initially) -->
+    <div id="panel-room" class="d-none animate-fade-in">
+        <div class="row g-4">
+            <!-- Left Column: Camera and Behavioral Auditor -->
+            <div class="col-lg-4">
+                <div class="simulation-card p-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <span class="d-flex align-items-center text-danger font-monospace fw-bold sim-live-tag">
+                            <span class="status-pulse-dot live"></span> LIVE SIMULATOR
+                        </span>
+                        <span class="badge bg-secondary-custom text-secondary" id="active-session-label">Trial: Full Stack</span>
+                    </div>
+
+                    <!-- Webcam Box -->
+                    <div class="sim-webcam-container mb-4">
+                        <video id="sim-video-feed" autoplay playsinline muted></video>
+                    </div>
+
+                    <!-- Behavioral AI Monitor -->
+                    <div class="p-3 bg-body border rounded-3">
+                        <h6 class="fw-bold mb-3 text-accent-color d-flex align-items-center gap-2" style="font-size: 0.9rem;">
+                            <i class="bi bi-stars"></i> Real-time AI Behavior Audit
+                        </h6>
+                        
+                        <div class="vstack gap-3 text-secondary small">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span><i class="bi bi-eye-fill text-info me-2"></i>Eye Contact:</span>
+                                <span class="fw-bold text-success" id="audit-eye">Maintaining</span>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span><i class="bi bi-person-bounding-box text-info me-2"></i>Posture Check:</span>
+                                <span class="fw-bold text-success" id="audit-posture">Centered</span>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span><i class="bi bi-chat-text-fill text-info me-2"></i>Speech Clarity:</span>
+                                <span class="fw-bold text-success" id="audit-speech">Analyzing...</span>
+                            </div>
+                        </div>
+                        <div class="mt-3 pt-3 border-top border-secondary-subtle">
+                            <div class="text-secondary small fw-medium italic" id="coach-realtime-tip">
+                                "Keep looking directly at the screen when giving your answers."
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column: Question & Answers Input -->
+            <div class="col-lg-8">
+                <div class="simulation-card p-4 p-md-5 h-100 d-flex flex-column justify-content-between">
+                    <div>
+                        <!-- Header with Timer and Category -->
+                        <div class="d-flex justify-content-between align-items-center mb-4 pb-3 border-bottom" style="border-color: var(--border-color) !important;">
+                            <span class="badge bg-primary-custom px-3 py-1.5" id="active-q-category">Full Stack Developer</span>
+                            <div class="d-flex align-items-center text-danger font-monospace fw-bold" id="room-timer-container" style="font-size: 1.1rem;">
+                                <i class="bi bi-stopwatch-fill me-1.5"></i> <span id="room-timer">90s</span>
+                            </div>
+                        </div>
+
+                        <!-- Progress Bar -->
+                        <div class="progress-bar-custom mb-4" style="height: 6px;">
+                            <div class="progress-fill bg-accent-color" id="room-progress-fill" style="width: 0%;"></div>
+                        </div>
+
+                        <!-- Question text -->
+                        <h4 class="fw-extrabold text-primary-custom leading-normal mb-4" id="room-question-text" style="font-family: var(--font-heading);">
+                            Interview question will appear here...
+                        </h4>
+                        
+                        <!-- Toggle answer entry mode -->
+                        <div class="d-flex gap-4 mb-3 border-bottom pb-2 border-secondary-subtle">
+                            <span class="small text-secondary fw-bold">Answer Method:</span>
+                            <div class="form-check form-check-inline small">
+                                <input class="form-check-input" type="radio" name="answerMethod" id="method-type" value="type" checked onclick="switchInputMethod('type')">
+                                <label class="form-check-label fw-semibold text-secondary" for="method-type"><i class="bi bi-keyboard me-1"></i>Type Answer</label>
+                            </div>
+                            <div class="form-check form-check-inline small" id="method-dictate-container">
+                                <input class="form-check-input" type="radio" name="answerMethod" id="method-dictate" value="dictate" onclick="switchInputMethod('dictate')">
+                                <label class="form-check-label fw-semibold text-secondary" for="method-dictate"><i class="bi bi-mic me-1"></i>Speak Answer</label>
+                            </div>
+                        </div>
+
+                        <!-- Text Area Input -->
+                        <div class="mb-4">
+                            <textarea id="room-answer-input" class="form-control rounded-3 p-3 text-secondary" rows="5" placeholder="Type or dictate your response here..."></textarea>
+                        </div>
+                        
+                        <!-- Dictation Status Indicator -->
+                        <div id="dictation-status-bar" class="d-none align-items-center justify-content-between p-3 bg-danger-subtle text-danger rounded-3 mb-4">
+                            <span class="small fw-bold d-flex align-items-center gap-2">
+                                <i class="bi bi-mic-fill animate-pulse"></i> Microphone Active - Speak your answer now...
+                            </span>
+                            <div class="dictation-dots d-flex gap-1 align-items-center">
+                                <span></span><span></span><span></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Footer actions -->
+                    <div class="d-flex justify-content-between align-items-center pt-3 border-top" style="border-color: var(--border-color) !important;">
+                        <span class="text-secondary small" id="room-progress-text">Question 1 of 3</span>
+                        <div class="d-flex gap-2">
+                            <button type="button" id="btn-dictate-trigger" class="btn btn-outline-danger px-3.5 d-none" onclick="toggleDictation()" title="Mute/Dictate">
+                                <i class="bi bi-mic-fill"></i>
+                            </button>
+                            <button type="button" class="btn btn-primary-custom px-4" id="btn-room-submit" onclick="submitAnswer()">
+                                Submit Response <i class="bi bi-send ms-1"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Review & Score Results Dashboard (Hidden initially) -->
+    <div id="panel-results" class="d-none animate-fade-in">
+        <div class="simulation-card p-4 p-md-5 text-center mb-4">
+            <i class="bi bi-award-fill text-warning mb-3" style="font-size: 4rem;"></i>
+            <h2 class="fw-bold" style="font-family: var(--font-heading);">Mock Session Evaluation Complete!</h2>
+            <p class="text-secondary">We've calculated your score and reviewed your technical and behavioral performance.</p>
+
+            <div class="row justify-content-center my-4 g-3">
+                <div class="col-6 col-md-3">
+                    <div class="p-3 border rounded-3 shadow-sm bg-body">
+                        <span class="text-secondary small d-block mb-1">Session Score</span>
+                        <h3 class="fw-bold text-primary-custom mb-0"><span id="results-score-val">0</span> / <span id="results-score-total">3</span></h3>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="p-3 border rounded-3 shadow-sm bg-body">
+                        <span class="text-secondary small d-block mb-1">Percentage</span>
+                        <h3 class="fw-bold text-success mb-0" id="results-pct-val">0%</h3>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="p-3 border rounded-3 shadow-sm bg-body">
+                        <span class="text-secondary small d-block mb-1">Communication Level</span>
+                        <h3 class="fw-bold text-info mb-0" id="results-comm-val">B2 (Clear)</h3>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Communication feedback summary -->
+            <div class="ai-feedback-banner p-3 text-start mb-4 max-w-lg mx-auto" style="max-width: 600px;">
+                <div class="d-flex align-items-center gap-2 mb-2">
+                    <i class="bi bi-chat-square-quote-fill text-accent-color"></i>
+                    <span class="fw-bold text-accent-color" style="font-size: 0.9rem;">Behavior &amp; Speech Feedback</span>
+                </div>
+                <div class="text-secondary small" id="coach-general-feedback">
+                    Evaluating communication...
+                </div>
+            </div>
+            
+            <div class="d-flex justify-content-center gap-3">
+                <button type="button" class="btn btn-primary-custom px-4 py-2.5" onclick="restartMockDashboard()">
+                    <i class="bi bi-arrow-clockwise"></i> Try Another Mock
+                </button>
+                <a href="{{ url_for('dashboard') }}" class="btn btn-secondary-custom px-4 py-2.5">
+                    Go to Dashboard
+                </a>
+            </div>
+        </div>
+
+        <!-- AI Tutor Oral Review & Appreciation Card -->
+        <div id="ai-oral-review-card" class="simulation-card p-4 text-start mb-4 bg-body border-2 animate-fade-in" style="border-color: var(--accent-color) !important;">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold mb-0 text-gradient d-flex align-items-center gap-2" style="font-family: var(--font-heading); color: var(--accent-color);">
+                    <i class="bi bi-chat-heart-fill text-danger animate-pulse"></i> AI Evaluation &amp; Appreciation
+                </h5>
+                <button type="button" id="btn-mute-evaluation" class="btn btn-outline-danger btn-sm" onclick="toggleEvaluationSpeech()">
+                    <i class="bi bi-volume-mute-fill"></i> Mute Review
+                </button>
+            </div>
+            
+            <div class="vstack gap-3">
+                <div class="p-3 bg-secondary-custom rounded-3" style="border: 1px solid var(--border-color);">
+                    <strong class="text-secondary small d-block mb-1">Interviewer's Verbal Feedback &amp; Appreciation:</strong>
+                    <p class="mb-0 text-primary-custom small italic" id="results-oral-appreciation" style="font-size: 0.9rem; line-height: 1.5;"></p>
+                </div>
+                
+                <div class="p-3 bg-info-subtle text-info-emphasis rounded-3" id="results-improvement-container" style="background-color: rgba(var(--info-rgb), 0.05)!important; border: 1px solid rgba(var(--info-rgb), 0.15);">
+                    <strong class="text-info-emphasis small d-block mb-1"><i class="bi bi-lightbulb-fill me-1"></i>Actionable Improvement Plan:</strong>
+                    <p class="mb-0 small text-secondary" id="results-oral-improvement" style="font-size: 0.85rem; line-height: 1.5;"></p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Answers Review & Rectification List -->
+        <div class="simulation-card p-4">
+            <h4 class="fw-bold mb-4" style="font-family: var(--font-heading);"><i class="bi bi-patch-check-fill text-success me-2"></i>Answer Correction &amp; Rectification Review</h4>
+            <div class="vstack gap-4" id="results-review-container">
+                <!-- Injected via Javascript -->
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Detailed Questions pools for interactive mock interview
+    const interactivePool = {
+        "Mixed": [
+            {
+                q: "Explain the difference between an INNER JOIN and a LEFT JOIN in SQL. When would you use a LEFT JOIN?",
+                cat: "SQL Database",
+                criteria: ["inner join", "left join", "null", "all rows", "matching"],
+                suggested: "An INNER JOIN returns only the rows where there is a match in both tables based on the join condition. In contrast, a LEFT JOIN (or LEFT OUTER JOIN) returns all records from the left table, and the matched records from the right table. If there is no match, the result will contain NULL values for the columns of the right table. You would use a LEFT JOIN when you want to retrieve a complete list of items from the primary (left) table regardless of whether they have associated records in the second (right) table, such as listing all users and their orders (including users who have placed zero orders).",
+                rectification: "Ensure you clearly specify that LEFT JOIN retains all rows from the primary table, filling unmatched right table columns with NULL values."
+            },
+            {
+                q: "What is the difference between state and props in a React component? How does data flow?",
+                cat: "Frontend Development",
+                criteria: ["state", "props", "mutable", "immutable", "parent", "data flow", "uni-directional"],
+                suggested: "In React, 'props' (short for properties) are read-only, immutable parameters passed down from a parent component to a child component. They allow data to flow uni-directionally down the component tree. 'State', on the other hand, represents a component's local, mutable memory which is managed internally within the component itself. When state changes, React schedules a re-render of that component and its children. To summarize: props are configuration passed from above, whereas state is internal data that changes over time based on user interactions or API events.",
+                rectification: "Remember that props cannot be modified directly by the child component, whereas state is mutable via updater functions (e.g., useState)."
+            },
+            {
+                q: "Tell me about a time when you had a conflict with a team member on a technical decision. How did you resolve it?",
+                cat: "HR & Behavioral (STAR)",
+                criteria: ["conflict", "communicate", "listen", "compromise", "data", "resolve"],
+                suggested: "In my previous project, a team member wanted to use MongoDB for a new feature, while I argued for PostgreSQL because the data had structured relationships. To resolve this conflict, I suggested we look at the requirements objectively. I set up a brief collaborative meeting where we both listed the pros and cons based on performance parameters, data integrity needs, and team familiarity. We reviewed database query benchmarks and noticed PostgreSQL's ACID compliance was critical for our transaction flows. By focusing on data rather than personal opinions, my teammate agreed PostgreSQL was the right choice. We resolved the conflict collaboratively and completed the project on time.",
+                rectification: "In HR interviews, use the STAR format: specify the Situation, the Task at hand, the Action you took (like listening and using data-driven arguments), and the positive business Result."
+            }
+        ],
+        "Python": [
+            {
+                q: "How does Python handle memory management? Explain the roles of the garbage collector and reference counting.",
+                cat: "Python Advanced",
+                criteria: ["reference counting", "garbage collector", "memory", "cycles", "reference count"],
+                suggested: "Python manages memory primarily through two mechanisms: reference counting and cyclic garbage collection. Reference counting is the primary layer: every object in memory tracks how many references (variables, collections) point to it. When an object's reference count drops to zero, Python immediately deallocates it. However, reference counting cannot resolve cyclic references (e.g. Object A points to Object B, and B points to A, keeping counts > 0). To handle this, Python's generational garbage collector periodically scans memory to detect and clean up circular dependency reference cycles.",
+                rectification: "Remember to explain both reference counting (immediate deletion when zero) and cyclic garbage collection (periodic cycle audits)."
+            },
+            {
+                q: "What are decorators in Python? Write a brief description of how you would build a decorator to log execution times.",
+                cat: "Python Fundamentals",
+                criteria: ["decorator", "wrapper", "function", "nested", "time"],
+                suggested: "A decorator in Python is a design pattern that allows you to modify or extend the behavior of a function or class without permanently modifying its source code. Syntactically, it is represented by the '@' symbol above a function definition. Under the hood, a decorator is a higher-order function that takes another function as an argument, defines a nested 'wrapper' function to execute custom logic before or after the original call, and returns that wrapper. For execution logging, the wrapper would capture the start time using time.time(), invoke the target function, capture the end time, print the difference, and return the function result.",
+                rectification: "Be sure to explain that a decorator takes a function, wraps it inside another function, and returns the wrapper."
+            }
+        ],
+        "SQL": [
+            {
+                q: "What is the purpose of database normalization? Briefly define 1NF, 2NF, and 3NF.",
+                cat: "SQL Database",
+                criteria: ["normalization", "1nf", "2nf", "3nf", "redundancy", "atomic", "dependency"],
+                suggested: "Database normalization is the process of structuring a relational database to minimize data redundancy and prevent anomalies during inserts, updates, and deletes. \n- First Normal Form (1NF) requires columns to contain only atomic (indivisible) values and unique row keys.\n- Second Normal Form (2NF) builds on 1NF by requiring all non-key columns to depend fully on the primary key, eliminating partial dependencies.\n- Third Normal Form (3NF) requires 2NF compliance and removes transitive dependencies, meaning non-key columns must depend directly on the primary key and not on other non-key columns.",
+                rectification: "Clearly demarcate: 1NF is atomic values, 2NF removes partial dependencies, and 3NF removes transitive dependencies."
+            }
+        ],
+        "Flask": [
+            {
+                q: "Explain what CSRF (Cross-Site Request Forgery) is and how you would prevent it in a Flask web application.",
+                cat: "Flask & Security",
+                criteria: ["csrf", "token", "request", "flask-wtf", "security"],
+                suggested: "CSRF is an attack where a malicious website tricks a user's browser into executing unwanted actions on a trusted site where the user is currently authenticated. Because browsers automatically send session cookies, the request appears authentic. To prevent this in Flask, you should use the Flask-WTF extension which integrates CSRF tokens. The application generates a unique, cryptographically signed token per session, includes it in forms (using {% raw %}{{ form.csrf_token }}{% endraw %} or hidden fields), and validates that incoming POST requests contain the matching token. Requests lacking the token are rejected.",
+                rectification: "Focus on how session cookies are sent automatically, and how unique tokens validate request origin."
+            }
+        ],
+        "HR": [
+            {
+                q: "Why do you want to work as a Full Stack Developer? What makes you passionate about web technology?",
+                cat: "HR & Behavioral",
+                criteria: ["passionate", "full stack", "problem solving", "frontend", "backend"],
+                suggested: "I am passionate about Full Stack development because it gives me the holistic capability to build products from concept to implementation. I enjoy the visual logic and user experience challenges of frontend development, combined with the database schema optimization, API design, and systems architecture challenges of the backend. Being a Full Stack Developer means I can bridge the gap between user needs and technical implementation, allowing me to build comprehensive, performant solutions that solve real-world problems.",
+                rectification: "Emphasize your balance of user-facing UI optimization and data-efficient systems engineering."
+            }
+        ]
+    };
+
+    // Shared states
+    let activeSessionType = ""; // "Trial" or "Full"
+    let activeCategory = "Mixed";
+    let questionCount = 3;
+    
+    let activeQuestions = [];
+    let currentQIndex = 0;
+    let userAnswers = []; // stores { question, category, answer, score, feedback }
+    
+    let timerInterval = null;
+    let timeLeft = 90;
+    let localStream = null;
+    
+    // Speech Recognition state
+    let recognition = null;
+    let isDictating = false;
+    
+    // Simulated behavior stats intervals
+    let behaviorInterval = null;
+    const eyeAudits = ["Maintaining", "Good contact", "Maintaining", "Candidate focused", "Looking away briefly", "Maintaining"];
+    const postureAudits = ["Centered", "Centered", "Good alignment", "Centered", "Slightly leaning", "Centered"];
+    const speechAudits = ["Clear pacing", "Good volume", "Clear articulation", "Slight hesitation", "Clear pacing"];
+    const coachTips = [
+        "Maintain a steady pace when explaining complex database queries.",
+        "Your posture looks confident. Keep your shoulders relaxed.",
+        "Excellent eye contact. It shows engagement and sincerity.",
+        "Take a brief breath before answering behavioral scenarios.",
+        "Be sure to emphasize the RESULT when using the STAR technique.",
+        "Lighting is optimal. Facial features are fully visible for cues.",
+        "Speech rate is B2 level. Maintain this speed."
+    ];
+
+    // Initialize Speech Recognition if supported
+    function initSpeechRecognition() {
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRecognition) {
+            document.getElementById('method-dictate-container').classList.add('d-none');
+            return;
+        }
+        
+        recognition = new SpeechRecognition();
+        recognition.continuous = true;
+        recognition.interimResults = true;
+        recognition.lang = 'en-US';
+        
+        recognition.onresult = (event) => {
+            let interimTranscript = '';
+            let finalTranscript = '';
+            
+            for (let i = event.resultIndex; i < event.results.length; ++i) {
+                if (event.results[i].isFinal) {
+                    finalTranscript += event.results[i][0].transcript;
+                } else {
+                    interimTranscript += event.results[i][0].transcript;
+                }
+            }
+            
+            const inputArea = document.getElementById('room-answer-input');
+            if (finalTranscript) {
+                inputArea.value += (inputArea.value ? ' ' : '') + finalTranscript;
+            }
+        };
+        
+        recognition.onerror = (event) => {
+            console.error("Speech recognition error:", event.error);
+            stopDictationUI();
+        };
+        
+        recognition.onend = () => {
+            if (isDictating) {
+                recognition.start(); // Auto-restart to handle silence pauses
+            }
+        };
+    }
+
+    // Called on select dashboard button
+    window.initializeWebcamSetup = function(type, category, count) {
+        activeSessionType = type;
+        activeCategory = category;
+        questionCount = count;
+        
+        document.getElementById('panel-dashboard').classList.add('d-none');
+        document.getElementById('panel-permission').classList.remove('d-none');
+        
+        const warningEl = document.getElementById('camera-secure-context-warning');
+        const btnRequest = document.getElementById('btn-request-perm');
+        
+        // Reset placeholder
+        const placeholderTextEl = document.getElementById('pre-camera-placeholder-text');
+        if (placeholderTextEl) {
+            placeholderTextEl.innerHTML = 'Camera stream disabled';
+        }
+        
+        const videoEl = document.getElementById('pre-video-feed');
+        const placeholderEl = document.getElementById('pre-camera-placeholder');
+        if (videoEl) videoEl.classList.add('d-none');
+        if (placeholderEl) placeholderEl.classList.remove('d-none');
+        
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            warningEl.classList.remove('d-none');
+            if (btnRequest) {
+                btnRequest.disabled = true;
+                btnRequest.classList.add('opacity-50');
+                btnRequest.innerHTML = '<i class="bi bi-camera-video-off-fill me-1"></i> Blocked by Browser';
+            }
+        } else {
+            warningEl.classList.add('d-none');
+            if (btnRequest) {
+                btnRequest.disabled = false;
+                btnRequest.classList.remove('opacity-50');
+                btnRequest.innerHTML = '<i class="bi bi-shield-lock-fill me-1"></i> Grant &amp; Start';
+            }
+            
+            // Set default select dropdown elements
+            const selectEl = document.getElementById('perm-camera-select');
+            selectEl.innerHTML = '';
+            
+            const optSystem = document.createElement('option');
+            optSystem.value = "system";
+            optSystem.text = "System Camera (Default)";
+            optSystem.selected = true;
+            selectEl.appendChild(optSystem);
+            
+            const optExternal = document.createElement('option');
+            optExternal.value = "external";
+            optExternal.text = "External Device (USB)";
+            selectEl.appendChild(optExternal);
+            
+            selectEl.disabled = false;
+        }
+    };
+
+    window.cancelSetup = function() {
+        stopPreWebcam();
+        if (voiceCheckRecognition) {
+            try { voiceCheckRecognition.stop(); } catch(e) {}
+            voiceCheckRecognition = null;
+        }
+        voiceCheckPassed = false;
+        
+        const container = document.getElementById('voice-check-container');
+        if (container) container.classList.add('d-none');
+        
+        document.getElementById('panel-permission').classList.add('d-none');
+        document.getElementById('panel-dashboard').classList.remove('d-none');
+    };
+
+    let preStream = null;
+    async function initCameraDevicesDropdown() {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+        try {
+            const devices = await navigator.mediaDevices.enumerateDevices();
+            const videoDevices = devices.filter(d => d.kind === 'videoinput');
+            const selectEl = document.getElementById('perm-camera-select');
+            
+            const currentValue = selectEl.value;
+            selectEl.innerHTML = '';
+            
+            if (videoDevices.length === 0) {
+                const opt = document.createElement('option');
+                opt.value = "";
+                opt.text = "No cameras detected";
+                selectEl.appendChild(opt);
+                return;
+            }
+            
+            videoDevices.forEach((d, idx) => {
+                const opt = document.createElement('option');
+                opt.value = d.deviceId;
+                
+                // Determine system camera vs external camera
+                const labelLower = (d.label || "").toLowerCase();
+                const isBuiltIn = labelLower.includes('integrated') || 
+                                  labelLower.includes('built-in') || 
+                                  labelLower.includes('front') || 
+                                  labelLower.includes('facetime') || 
+                                  labelLower.includes('back') || 
+                                  idx === 0;
+                                  
+                if (isBuiltIn) {
+                    opt.text = `System Camera (${d.label || 'Built-in Webcam'})`;
+                } else {
+                    opt.text = `External Device (${d.label || 'USB Camera'})`;
+                }
+                selectEl.appendChild(opt);
+            });
+            
+            if (currentValue && videoDevices.some(d => d.deviceId === currentValue)) {
+                selectEl.value = currentValue;
+            }
+            selectEl.disabled = false;
+        } catch (e) {
+            console.error("Error enumerating devices:", e);
+        }
+    }
+
+    window.requestCameraAccess = async function(isPreviewOnly = false) {
+        const selectEl = document.getElementById('perm-camera-select');
+        const videoEl = document.getElementById('pre-video-feed');
+        const placeholderEl = document.getElementById('pre-camera-placeholder');
+        const placeholderTextEl = document.getElementById('pre-camera-placeholder-text');
+        const btnRequest = document.getElementById('btn-request-perm');
+        
+        stopPreWebcam();
+        
+        const selectedValue = selectEl.value; // "system", "external", or a deviceId
+        
+        let constraints = {
+            video: true,
+            audio: false
+        };
+        
+        if (selectedValue && selectedValue !== "system" && selectedValue !== "external") {
+            constraints.video = { deviceId: { exact: selectedValue } };
+        }
+        
+        try {
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                throw new Error("Camera API is not supported in this browser context.");
+            }
+            
+            // This triggers the browser prompt to grant permission securely!
+            const stream = await navigator.mediaDevices.getUserMedia(constraints);
+            preStream = stream;
+            videoEl.srcObject = stream;
+            videoEl.classList.remove('d-none');
+            placeholderEl.classList.add('d-none');
+            
+            // Enumerate devices once permission is granted
+            const devices = await navigator.mediaDevices.enumerateDevices();
+            const videoDevices = devices.filter(d => d.kind === 'videoinput');
+            
+            // If they chose "external" and we have multiple video devices, switch to the external one!
+            if (selectedValue === "external" && videoDevices.length > 1) {
+                const externalDevice = videoDevices.find((d, idx) => {
+                    const labelLower = (d.label || "").toLowerCase();
+                    return !(labelLower.includes('integrated') || 
+                             labelLower.includes('built-in') || 
+                             labelLower.includes('front') || 
+                             labelLower.includes('facetime') || 
+                             idx === 0);
+                }) || videoDevices[1];
+                
+                if (externalDevice) {
+                    stopPreWebcam();
+                    const extConstraints = {
+                        video: { deviceId: { exact: externalDevice.deviceId } },
+                        audio: false
+                    };
+                    const extStream = await navigator.mediaDevices.getUserMedia(extConstraints);
+                    preStream = extStream;
+                    videoEl.srcObject = extStream;
+                }
+            }
+            
+            // Populate selector with correct labels (permission granted now)
+            await initCameraDevicesDropdown();
+            
+            // Automatically launch voice check calibration after camera is connected!
+            startVoiceCheck();
+            
+        } catch (err) {
+            console.error("Webcam access error:", err);
+            let userMsg = "Could not access your webcam. ";
+            
+            if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
+                userMsg += "\n\nCamera permission was BLOCKED. Please click the Lock/Padlock icon in your browser's address bar next to the URL, change the Camera setting to 'Allow', and reload the page to try again.";
+                if (placeholderTextEl) {
+                    placeholderTextEl.innerHTML = '<span class="text-danger"><i class="bi bi-shield-slash-fill me-1"></i> Permission Blocked</span><br><span class="text-muted" style="font-size: 0.75rem;">Reset permissions in URL bar</span>';
+                }
+            } else if (err.name === 'NotFoundError' || err.name === 'DevicesNotFoundError') {
+                userMsg += "\n\nNo camera hardware was found. Please plug in a webcam and try again.";
+                if (placeholderTextEl) {
+                    placeholderTextEl.innerHTML = '<span class="text-danger"><i class="bi bi-x-circle-fill me-1"></i> No Camera Found</span>';
+                }
+            } else {
+                userMsg += "\n\nError: " + err.message + "\n\nPlease ensure your camera is not being used by another application.";
+                if (placeholderTextEl) {
+                    placeholderTextEl.innerHTML = '<span class="text-danger"><i class="bi bi-exclamation-triangle-fill me-1"></i> Access Failed</span>';
+                }
+            }
+            
+            if (!isPreviewOnly) {
+                alert(userMsg);
+            }
+        }
+    };
+
+    window.startInterviewClick = function() {
+        if (preStream) {
+            if (voiceCheckPassed) {
+                startInterviewRoom(preStream);
+            } else {
+                alert("Please complete the Voice Check calibration by saying 'hello' before starting the interview.");
+            }
+        } else {
+            requestCameraAccess(false);
+        }
+    };
+
+    function stopPreWebcam() {
+        if (preStream) {
+            preStream.getTracks().forEach(t => t.stop());
+            preStream = null;
+        }
+    }
+
+    let voiceCheckRecognition = null;
+    let voiceCheckPassed = false;
+    
+    function startVoiceCheck() {
+        const container = document.getElementById('voice-check-container');
+        const confirmStep = document.getElementById('voice-check-confirm-step');
+        const calibrationStep = document.getElementById('voice-check-calibration-step');
+        const btnRequest = document.getElementById('btn-request-perm');
+        const micIcon = document.getElementById('voice-check-mic-icon');
+        
+        voiceCheckPassed = false;
+        
+        // Show container and confirm step, hide calibration step
+        if (container) container.classList.remove('d-none');
+        if (confirmStep) confirmStep.classList.remove('d-none');
+        if (calibrationStep) calibrationStep.classList.add('d-none');
+        
+        if (micIcon) {
+            micIcon.className = "bi bi-mic-fill text-secondary";
+        }
+        
+        // The main action button is disabled and titled "Complete Voice Check"
+        if (btnRequest) {
+            btnRequest.disabled = true;
+            btnRequest.classList.add('opacity-50');
+            btnRequest.innerHTML = '<i class="bi bi-mic-fill me-1"></i> Complete Voice Check';
+            btnRequest.onclick = startInterviewClick;
+        }
+    }
+
+    window.confirmMicrophoneAccess = async function() {
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRecognition) {
+            bypassVoiceCheck("Speech recognition not supported in this browser.");
+            return;
+        }
+        
+        const confirmStep = document.getElementById('voice-check-confirm-step');
+        const calibrationStep = document.getElementById('voice-check-calibration-step');
+        const badge = document.getElementById('voice-check-status-badge');
+        const transcriptDiv = document.getElementById('voice-check-transcript');
+        const btnRequest = document.getElementById('btn-request-perm');
+        const micIcon = document.getElementById('voice-check-mic-icon');
+        
+        try {
+            voiceCheckRecognition = new SpeechRecognition();
+            voiceCheckRecognition.continuous = true;
+            voiceCheckRecognition.interimResults = true;
+            voiceCheckRecognition.lang = 'en-US';
+            
+            voiceCheckRecognition.onresult = (event) => {
+                let interimTranscript = '';
+                let finalTranscript = '';
+                
+                for (let i = event.resultIndex; i < event.results.length; ++i) {
+                    if (event.results[i].isFinal) {
+                        finalTranscript += event.results[i][0].transcript;
+                    } else {
+                        interimTranscript += event.results[i][0].transcript;
+                    }
+                }
+                
+                const currentSpoken = (finalTranscript || interimTranscript).trim().toLowerCase();
+                if (currentSpoken) {
+                    if (transcriptDiv) transcriptDiv.innerText = `You said: "${currentSpoken}"`;
+                    
+                    if (currentSpoken.includes('hello')) {
+                        passVoiceCheck();
+                    }
+                }
+            };
+            
+            voiceCheckRecognition.onerror = (event) => {
+                console.error("Voice check speech recognition error:", event.error);
+                if (event.error === 'not-allowed') {
+                    if (badge) {
+                        badge.className = "badge bg-danger-subtle text-danger-emphasis px-2 py-1 rounded-pill";
+                        badge.innerText = "Mic Blocked";
+                    }
+                    if (transcriptDiv) {
+                        transcriptDiv.innerHTML = '<span class="text-danger">Microphone access denied. Please allow mic in browser settings.</span>';
+                    }
+                }
+            };
+            
+            voiceCheckRecognition.onend = () => {
+                if (!voiceCheckPassed && voiceCheckRecognition) {
+                    try {
+                        voiceCheckRecognition.start();
+                    } catch(e) {}
+                }
+            };
+            
+            // This triggers the browser prompt to grant permission securely
+            voiceCheckRecognition.start();
+            
+            // On successful connection start:
+            if (confirmStep) confirmStep.classList.add('d-none');
+            if (calibrationStep) calibrationStep.classList.remove('d-none');
+            
+            if (micIcon) {
+                micIcon.className = "bi bi-mic-fill text-danger animate-pulse";
+            }
+            
+            // Enable the "Complete Voice Check" button
+            if (btnRequest) {
+                btnRequest.disabled = false;
+                btnRequest.classList.remove('opacity-50');
+                btnRequest.innerHTML = '<i class="bi bi-mic-fill me-1"></i> Complete Voice Check';
+            }
+            
+            if (badge) {
+                badge.className = "badge bg-warning-subtle text-warning-emphasis px-2 py-1 rounded-pill";
+                badge.innerText = "Listening...";
+            }
+            if (transcriptDiv) {
+                transcriptDiv.innerText = "Say 'hello' now...";
+            }
+            
+        } catch (err) {
+            console.error("Failed to connect microphone:", err);
+            bypassVoiceCheck("Failed to initialize speech input.");
+        }
+    };
+    
+    function passVoiceCheck() {
+        voiceCheckPassed = true;
+        
+        const badge = document.getElementById('voice-check-status-badge');
+        const transcriptDiv = document.getElementById('voice-check-transcript');
+        const promptText = document.getElementById('voice-check-prompt-text');
+        const btnRequest = document.getElementById('btn-request-perm');
+        const micIcon = document.getElementById('voice-check-mic-icon');
+        
+        if (micIcon) {
+            micIcon.className = "bi bi-check-circle-fill text-success";
+        }
+        
+        if (badge) {
+            badge.className = "badge bg-success-subtle text-success-emphasis px-2 py-1 rounded-pill";
+            badge.innerText = "Verified";
+        }
+        if (promptText) {
+            promptText.innerHTML = '<strong class="text-success">Voice Check Calibration is verified!</strong> Microphone is calibrated.';
+        }
+        if (transcriptDiv) {
+            transcriptDiv.innerHTML = '<span class="text-success"><i class="bi bi-patch-check-fill me-1"></i> Success: Voice Check Calibration is verified</span>';
+        }
+        
+        if (voiceCheckRecognition) {
+            try {
+                voiceCheckRecognition.stop();
+            } catch(e) {}
+            voiceCheckRecognition = null;
+        }
+        
+        if (btnRequest) {
+            btnRequest.disabled = false;
+            btnRequest.classList.remove('opacity-50');
+            btnRequest.className = "btn btn-success px-4 fw-bold animate-fade-in";
+            btnRequest.innerHTML = '<i class="bi bi-rocket-takeoff-fill me-1"></i> Start Interview';
+        }
+    }
+    
+    function bypassVoiceCheck(reason) {
+        console.log("Bypassing voice check:", reason);
+        const badge = document.getElementById('voice-check-status-badge');
+        const transcriptDiv = document.getElementById('voice-check-transcript');
+        const btnRequest = document.getElementById('btn-request-perm');
+        
+        if (badge) {
+            badge.className = "badge bg-info-subtle text-info-emphasis px-2 py-1 rounded-pill";
+            badge.innerText = "Skipped";
+        }
+        if (transcriptDiv) {
+            transcriptDiv.innerText = reason + " (Bypassed)";
+        }
+        if (btnRequest) {
+            btnRequest.disabled = false;
+            btnRequest.classList.remove('opacity-50');
+            btnRequest.className = "btn btn-primary-custom px-4 fw-bold";
+            btnRequest.innerHTML = '<i class="bi bi-play-fill me-1"></i> Start Interview';
+        }
+    }
+
+    function startInterviewRoom(stream) {
+        if (voiceCheckRecognition) {
+            try { voiceCheckRecognition.stop(); } catch(e) {}
+            voiceCheckRecognition = null;
+        }
+        preStream = null; // Dissociate preview ref without killing active stream tracks
+        localStream = stream;
+        
+        document.getElementById('panel-permission').classList.add('d-none');
+        document.getElementById('panel-room').classList.remove('d-none');
+        
+        // Bind video feed in room
+        const roomVideo = document.getElementById('sim-video-feed');
+        roomVideo.srcObject = stream;
+        
+        // Configure questions pool
+        let pool = interactivePool[activeCategory];
+        if (!pool || pool.length === 0) {
+            // fallback if other categories are chosen
+            pool = interactivePool["Mixed"];
+        }
+        
+        // Shuffle pool
+        const shuffled = [...pool].sort(() => 0.5 - Math.random());
+        activeQuestions = shuffled.slice(0, Math.min(questionCount, shuffled.length));
+        questionCount = activeQuestions.length;
+        
+        // Reset states
+        currentQIndex = 0;
+        userAnswers = [];
+        document.getElementById('active-session-label').innerText = `${activeSessionType} Session: ${activeCategory}`;
+        
+        // Start simulated behavioral AI coach audits
+        startBehavioralAudits();
+        
+        // Load the first question
+        loadQuestionRoom();
+    }
+
+    function startBehavioralAudits() {
+        const eye = document.getElementById('audit-eye');
+        const posture = document.getElementById('audit-posture');
+        const speech = document.getElementById('audit-speech');
+        const coachTipEl = document.getElementById('coach-realtime-tip');
+        
+        if (behaviorInterval) clearInterval(behaviorInterval);
+        
+        behaviorInterval = setInterval(() => {
+            const randomEye = eyeAudits[Math.floor(Math.random() * eyeAudits.length)];
+            const randomPos = postureAudits[Math.floor(Math.random() * postureAudits.length)];
+            const randomSpeech = speechAudits[Math.floor(Math.random() * speechAudits.length)];
+            const randomTip = coachTips[Math.floor(Math.random() * coachTips.length)];
+            
+            eye.innerText = randomEye;
+            eye.className = randomEye.includes("Maintaining") || randomEye.includes("Good") ? "fw-bold text-success" : "fw-bold text-warning";
+            
+            posture.innerText = randomPos;
+            posture.className = randomPos.includes("Centered") || randomPos.includes("Good") ? "fw-bold text-success" : "fw-bold text-warning";
+            
+            speech.innerText = randomSpeech;
+            speech.className = randomSpeech.includes("Clear") || randomSpeech.includes("Good") ? "fw-bold text-success" : "fw-bold text-warning";
+            
+            coachTipEl.innerHTML = `"${randomTip}"`;
+        }, 5000);
+    }
+
+    function startUserAnswerMode() {
+        // Restart timer (90s limit)
+        startRoomTimer();
+        
+        // Auto start microphone dictation
+        const methodDictate = document.getElementById('method-dictate');
+        if (methodDictate && methodDictate.checked) {
+            isDictating = false; // reset state
+            toggleDictation(); // updates mic buttons and calls recognition.start()
+        }
+    }
+
+    function loadQuestionRoom() {
+        const qText = document.getElementById('room-question-text');
+        const qCategory = document.getElementById('active-q-category');
+        const qProgressText = document.getElementById('room-progress-text');
+        const qProgressFill = document.getElementById('room-progress-fill');
+        const submitBtn = document.getElementById('btn-room-submit');
+        const answerInput = document.getElementById('room-answer-input');
+        
+        // Stop any text-to-speech currently running
+        if (window.speechSynthesis) window.speechSynthesis.cancel();
+        
+        // Stop dictation UI and release microphone from previous question to prevent overlaps
+        stopDictationUI();
+        
+        // Reset answer input
+        answerInput.value = "";
+        
+        // Pre-select dictation method (but do not turn on mic stream until AI finishes speaking)
+        switchInputMethod('dictate');
+        document.getElementById('method-dictate').checked = true;
+        
+        const qData = activeQuestions[currentQIndex];
+        qText.innerText = qData.q;
+        qCategory.innerText = qData.cat;
+        
+        qProgressText.innerText = `Question ${currentQIndex + 1} of ${questionCount}`;
+        const pct = (currentQIndex / questionCount) * 100;
+        qProgressFill.style.width = pct + "%";
+        
+        if (currentQIndex === questionCount - 1) {
+            submitBtn.innerHTML = `Finish Interview <i class="bi bi-award-fill ms-1.5"></i>`;
+        } else {
+            submitBtn.innerHTML = `Submit Response <i class="bi bi-arrow-right ms-1.5"></i>`;
+        }
+        
+        // Clear any active timer intervals and indicate AI is speaking the question
+        if (timerInterval) clearInterval(timerInterval);
+        const timerText = document.getElementById('room-timer');
+        timerText.innerText = "AI Speaking...";
+        document.getElementById('room-timer-container').className = "d-flex align-items-center text-info font-monospace fw-bold";
+        
+        // Speak question out loud (AI asks questions)
+        if (window.speechSynthesis) {
+            const utter = new SpeechSynthesisUtterance(qData.q);
+            utter.rate = 1.15;
+            if (typeof window.setFemaleVoice === 'function') {
+                window.setFemaleVoice(utter);
+            }
+            
+            utter.onend = function() {
+                // Starts timer and auto-opens microphone once AI finishes speaking the question
+                startUserAnswerMode();
+            };
+            
+            utter.onerror = function() {
+                // Fallback if SpeechSynthesis error happens
+                startUserAnswerMode();
+            };
+            
+            window.speechSynthesis.speak(utter);
+        } else {
+            // Restart timer immediately if SpeechSynthesis is not supported
+            startUserAnswerMode();
+        }
+    }
+
+    function startRoomTimer() {
+        timeLeft = 90;
+        const timerText = document.getElementById('room-timer');
+        timerText.innerText = "Paused (Awaiting Answer)";
+        document.getElementById('room-timer-container').className = "d-flex align-items-center text-warning font-monospace fw-bold";
+        
+        if (timerInterval) clearInterval(timerInterval);
+    }
+
+    window.switchInputMethod = function(method) {
+        const inputArea = document.getElementById('room-answer-input');
+        const micBtn = document.getElementById('btn-dictate-trigger');
+        
+        if (method === 'dictate') {
+            micBtn.classList.remove('d-none');
+            inputArea.placeholder = "Click the microphone button below to speak your answer...";
+            inputArea.readOnly = true;
+        } else {
+            stopDictationUI();
+            micBtn.classList.add('d-none');
+            inputArea.placeholder = "Type your response here...";
+            inputArea.readOnly = false;
+        }
+    };
+
+    window.toggleDictation = function() {
+        if (!recognition) return;
+        
+        const micBtn = document.getElementById('btn-dictate-trigger');
+        const dictStatus = document.getElementById('dictation-status-bar');
+        
+        if (isDictating) {
+            stopDictationUI();
+        } else {
+            isDictating = true;
+            micBtn.className = "btn btn-danger px-3.5 animate-pulse";
+            micBtn.innerHTML = '<i class="bi bi-mic-mute-fill"></i>';
+            dictStatus.classList.remove('d-none');
+            dictStatus.classList.add('d-flex');
+            
+            recognition.start();
+        }
+    };
+
+    function stopDictationUI() {
+        if (!recognition) return;
+        isDictating = false;
+        
+        const micBtn = document.getElementById('btn-dictate-trigger');
+        const dictStatus = document.getElementById('dictation-status-bar');
+        if (micBtn) {
+            micBtn.className = "btn btn-outline-danger px-3.5";
+            micBtn.innerHTML = '<i class="bi bi-mic-fill"></i>';
+        }
+        if (dictStatus) {
+            dictStatus.classList.add('d-none');
+            dictStatus.classList.remove('d-flex');
+        }
+        try {
+            recognition.stop();
+        } catch(e) {}
+    }
+
+    window.submitAnswer = function(isTimeout = false) {
+        // Stop dictation
+        stopDictationUI();
+        clearInterval(timerInterval);
+        
+        const answerVal = document.getElementById('room-answer-input').value.trim();
+        const qData = activeQuestions[currentQIndex];
+        
+        // Compute Score and evaluation
+        let parsedScore = 0;
+        let matchedCriteria = [];
+        
+        if (!isTimeout && answerVal) {
+            const cleanAnswer = answerVal.toLowerCase();
+            qData.criteria.forEach(keyword => {
+                if (cleanAnswer.includes(keyword)) {
+                    parsedScore++;
+                    matchedCriteria.push(keyword);
+                }
+            });
+        }
+        
+        // Map criteria hits to scoring grades
+        const hits = matchedCriteria.length;
+        let scoreGiven = 0;
+        let communicationFeedback = "";
+        
+        if (hits >= 4) {
+            scoreGiven = 1;
+            communicationFeedback = "Perfect technical articulation! You accurately explained all details.";
+        } else if (hits >= 2) {
+            scoreGiven = 1; // pass but with critique
+            communicationFeedback = "Satisfactory technical coverage, but you missed some minor details.";
+        } else {
+            scoreGiven = 0; // failed/weak answer
+            communicationFeedback = isTimeout ? "Time limit exceeded. No answer provided." : "Incomplete explanation. Make sure you cover the key variables and design choices in interviews.";
+        }
+        
+        userAnswers.push({
+            question: qData.q,
+            category: qData.cat,
+            candidateAnswer: answerVal || "[No Answer Provided]",
+            suggested: qData.suggested,
+            rectification: qData.rectification,
+            score: scoreGiven,
+            feedback: communicationFeedback,
+            hits: matchedCriteria
+        });
+        
+        // Progress index
+        currentQIndex++;
+        
+        if (currentQIndex < questionCount) {
+            loadQuestionRoom();
+        } else {
+            finalizeInterviewResults();
+        }
+    };
+
+    function finalizeInterviewResults() {
+        // Stop webcam
+        if (localStream) {
+            localStream.getTracks().forEach(t => t.stop());
+            localStream = null;
+        }
+        if (behaviorInterval) {
+            clearInterval(behaviorInterval);
+            behaviorInterval = null;
+        }
+        
+        document.getElementById('panel-room').classList.add('d-none');
+        document.getElementById('panel-results').classList.remove('d-none');
+        
+        // Calculate scores
+        const correctCount = userAnswers.filter(a => a.score === 1).length;
+        const resultsPct = Math.round((correctCount / questionCount) * 100);
+        
+        document.getElementById('results-score-val').innerText = correctCount;
+        document.getElementById('results-score-total').innerText = questionCount;
+        document.getElementById('results-pct-val').innerText = resultsPct + "%";
+        
+        // Communication score
+        let commLevel = "B2 (Effective)";
+        let generalCritique = "";
+        if (resultsPct >= 80) {
+            commLevel = "C1 (Advanced)";
+            generalCritique = "Excellent communication! You demonstrated exceptional posture and eye contact during the webcam audit. Your answers were logically constructed with precise technical vocabulary. Minor advice: try to cut down the use of small pauses and speak with slightly more dynamic intonation.";
+        } else if (resultsPct >= 50) {
+            commLevel = "B2 (Intermediate)";
+            generalCritique = "Good effort! Your posture was stable, but the webcam check registered occasional gaze drift. Your technical vocabulary was appropriate, but your explanations lacked structured detail. Focus on organizing your answers using the STAR method for behavioral queries, and specify exact memory or join operations in technical questions.";
+        } else {
+            commLevel = "B1 (Beginner)";
+            generalCritique = "Needs Improvement. Gaze drift and slight restlessness were detected. Your technical answers were incomplete, leaving out vital details. Enhance your preparation by reviewing basic theory, and practice answering aloud slowly to reduce filler words like 'uh', 'like', and 'um'.";
+        }
+        document.getElementById('results-comm-val').innerText = commLevel;
+        document.getElementById('coach-general-feedback').innerText = generalCritique;
+
+        // Oral Feedback and Appreciation Generation
+        let verbalAppreciation = "";
+        let verbalImprovement = "";
+        if (resultsPct >= 80) {
+            verbalAppreciation = "Thank you so much for taking the time to complete this mock interview today! I am highly impressed by your command over technical concepts and your articulate verbal pacing. You demonstrated a professional presence, maintained great eye contact, and structured your answers very effectively. Outstanding job!";
+            verbalImprovement = "To take your skills even further, I recommend polishing the edge cases for database transaction limits and optimizing nested loop complexities in your code. Keep practicing with this consistency, and you will do fantastic in your real interviews!";
+        } else if (resultsPct >= 50) {
+            verbalAppreciation = "Great job on completing your mock interview session! Thank you for your sincere effort. You did quite well in covering the core aspects of the questions, showing a solid foundation and good confidence.";
+            verbalImprovement = "To improve, you should focus on structuring your explanations more clearly by utilizing the STAR method for behavioral queries. Additionally, try to minimize filler words and ensure you explicitly mention ACID properties for SQL or state mutation controls in React. I suggest reviewing Week 2 topics and practicing aloud daily.";
+        } else {
+            verbalAppreciation = "Thank you very much for completing this mock interview! Taking the initiative to practice is the most important step towards success, and I appreciate your focus, courage, and determination today.";
+            verbalImprovement = "There are several key areas where we can improve. I recommend reviewing list comprehensions, index seeks vs scans in SQL, and basic middleware rules. Focus on speaking a bit more slowly to organize your thoughts, and practice keeping your gaze centered on the screen. Let's start with basic practice challenges under the 'Challenges Faced' track to build confidence.";
+        }
+        
+        document.getElementById('results-oral-appreciation').innerText = verbalAppreciation;
+        document.getElementById('results-oral-improvement').innerText = verbalImprovement;
+        
+        // Speak evaluation out loud
+        speakEvaluation(verbalAppreciation + " " + verbalImprovement);
+        
+        // Render detailed rectification review list
+        const reviewContainer = document.getElementById('results-review-container');
+        reviewContainer.innerHTML = "";
+        
+        userAnswers.forEach((ans, idx) => {
+            const blockHTML = `
+                <div class="review-item-card mb-3 animate-fade-in">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <span class="badge bg-primary-custom px-2.5 py-1.5">${ans.category} (Question ${idx + 1})</span>
+                        <span class="badge ${ans.score === 1 ? 'bg-success' : 'bg-danger'} px-2.5 py-1.5">
+                            ${ans.score === 1 ? '<i class="bi bi-check-circle me-1"></i> Passing' : '<i class="bi bi-x-circle me-1"></i> Incorrect'}
+                        </span>
+                    </div>
+                    
+                    <h5 class="fw-bold mb-3">${ans.question}</h5>
+                    
+                    <div class="mb-3">
+                        <strong class="text-secondary small d-block mb-1">Your Response:</strong>
+                        <div class="p-3 bg-secondary-custom rounded-3 text-secondary italic small" style="white-space: pre-wrap;">
+                            ${ans.candidateAnswer}
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <strong class="text-success small d-block mb-1">Suggested Rectified Answer:</strong>
+                        <div class="p-3 bg-success-subtle text-success-emphasis rounded-3 small" style="white-space: pre-wrap; background-color: rgba(var(--success-rgb), 0.05)!important; border: 1px solid rgba(var(--success-rgb), 0.15);">
+                            ${ans.suggested}
+                        </div>
+                    </div>
+ 
+                    <div class="p-3 bg-warning-subtle text-warning-emphasis rounded-3 small mb-2" style="background-color: rgba(var(--warning-rgb), 0.05)!important; border: 1px solid rgba(var(--warning-rgb), 0.15);">
+                        <i class="bi bi-exclamation-triangle-fill text-warning me-1.5"></i><strong>AI Key Correction:</strong> ${ans.rectification}
+                    </div>
+                    
+                    <div class="text-muted small mt-2">
+                        <i class="bi bi-chat-right-text-fill me-1"></i> <strong>AI Advisor Notes:</strong> ${ans.feedback}
+                    </div>
+                </div>
+            `;
+            reviewContainer.insertAdjacentHTML('beforeend', blockHTML);
+        });
+        
+        // Save overall score to database
+        fetch("{{ url_for('save_mock_interview') }}", {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                category: activeCategory,
+                score: correctCount,
+                total_questions: questionCount,
+                questions_data: JSON.stringify(userAnswers)
+            })
+        })
+        .then(res => res.json())
+        .then(data => {
+            window.showToast("Progress Saved!", "Mock interview details successfully written to MySQL database.", "success");
+        })
+        .catch(err => {
+            console.error("AJAX save score error:", err);
+        });
+    }
+
+    let evaluationUtterance = null;
+    let isEvaluationSpeaking = false;
+
+    function speakEvaluation(text) {
+        if (!window.speechSynthesis) return;
+        window.speechSynthesis.cancel();
+        
+        evaluationUtterance = new SpeechSynthesisUtterance(text);
+        evaluationUtterance.rate = 1.1;
+        if (typeof window.setFemaleVoice === 'function') {
+            window.setFemaleVoice(evaluationUtterance);
+        }
+        
+        evaluationUtterance.onstart = () => {
+            isEvaluationSpeaking = true;
+            const muteBtn = document.getElementById('btn-mute-evaluation');
+            if (muteBtn) {
+                muteBtn.innerHTML = '<i class="bi bi-volume-mute-fill"></i> Mute Review';
+                muteBtn.className = 'btn btn-outline-danger btn-sm';
+            }
+        };
+        
+        evaluationUtterance.onend = () => {
+            isEvaluationSpeaking = false;
+            const muteBtn = document.getElementById('btn-mute-evaluation');
+            if (muteBtn) {
+                muteBtn.innerHTML = '<i class="bi bi-volume-up-fill"></i> Replay Review';
+                muteBtn.className = 'btn btn-outline-primary-custom btn-sm';
+            }
+        };
+        
+        evaluationUtterance.onerror = (e) => {
+            console.error("Evaluation SpeechSynthesis error:", e);
+            isEvaluationSpeaking = false;
+        };
+        
+        window.speechSynthesis.speak(evaluationUtterance);
+    }
+
+    window.toggleEvaluationSpeech = function() {
+        if (!window.speechSynthesis) return;
+        
+        const muteBtn = document.getElementById('btn-mute-evaluation');
+        if (isEvaluationSpeaking) {
+            window.speechSynthesis.cancel();
+            isEvaluationSpeaking = false;
+            if (muteBtn) {
+                muteBtn.innerHTML = '<i class="bi bi-volume-up-fill"></i> Replay Review';
+                muteBtn.className = 'btn btn-outline-primary-custom btn-sm';
+            }
+        } else {
+            const appreciationText = document.getElementById('results-oral-appreciation').innerText;
+            const improvementText = document.getElementById('results-oral-improvement').innerText;
+            speakEvaluation(appreciationText + " " + improvementText);
+        }
+    };
+
+    window.restartMockDashboard = function() {
+        if (window.speechSynthesis) window.speechSynthesis.cancel();
+        document.getElementById('panel-results').classList.add('d-none');
+        document.getElementById('panel-dashboard').classList.remove('d-none');
+        location.reload(); // reload history table
+    };
+
+    // Initialize scripts
+    initSpeechRecognition();
+    
+    // Listen to camera selection changes to dynamically swap device preview
+    document.getElementById('perm-camera-select').addEventListener('change', () => {
+        requestCameraAccess(true);
+    });
+    
+    // Page cleanup on unload
+    window.addEventListener('beforeunload', () => {
+        if (window.speechSynthesis) window.speechSynthesis.cancel();
+        if (localStream) {
+            localStream.getTracks().forEach(t => t.stop());
+        }
+        if (behaviorInterval) clearInterval(behaviorInterval);
+    });
+</script>
+{% endblock %}

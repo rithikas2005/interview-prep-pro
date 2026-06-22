@@ -1,0 +1,773 @@
+{% extends "base.html" %}
+
+{% block title %}Day {{ plan.day_number }} Class - {{ plan.topic }} - InterviewPrep Pro{% endblock %}
+
+{% block header_title %}Classroom Module{% endblock %}
+
+{% block styles %}
+<style>
+    .class-header-container {
+        border-bottom: 1px solid var(--border-color);
+        padding-bottom: 2rem;
+        margin-bottom: 2.5rem;
+    }
+    
+    .week-title-centered {
+        font-family: var(--font-heading);
+        font-weight: 800;
+        font-size: 2.2rem;
+        color: var(--text-primary);
+        letter-spacing: -0.5px;
+    }
+    
+    .day-topic-left {
+        font-family: var(--font-heading);
+        font-weight: 700;
+        font-size: 1.5rem;
+        color: var(--accent-color);
+        margin-top: 1rem;
+    }
+    
+    .classroom-card {
+        border-radius: 16px;
+        border: 1px solid var(--border-color);
+        background-color: var(--bg-secondary);
+        box-shadow: var(--card-shadow);
+        transition: all 0.3s ease;
+        overflow: hidden;
+    }
+    
+    .classroom-card:hover {
+        box-shadow: var(--card-shadow-hover);
+        border-color: rgba(var(--accent-rgb), 0.2);
+    }
+    
+    .lecture-text-box {
+        font-size: 1.05rem;
+        line-height: 1.8;
+        color: var(--text-secondary);
+        border-left: 4px solid var(--accent-color);
+        padding-left: 1.5rem;
+        background-color: var(--bg-primary);
+        border-radius: 8px;
+    }
+    
+    .voice-explain-card {
+        background: linear-gradient(135deg, rgba(var(--info-rgb), 0.05) 0%, rgba(var(--info-rgb), 0.01) 100%);
+        border: 1px solid rgba(var(--info-rgb), 0.2);
+        border-radius: 14px;
+    }
+    
+    .doubt-section-card {
+        background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.03) 0%, rgba(var(--accent-rgb), 0.01) 100%);
+        border: 1px dashed rgba(var(--accent-rgb), 0.3);
+        border-radius: 16px;
+    }
+    
+    .tutor-bubble {
+        background-color: var(--bg-secondary);
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        position: relative;
+    }
+    
+    .tutor-bubble::after {
+        content: '';
+        position: absolute;
+        left: 20px;
+        top: -10px;
+        width: 0;
+        height: 0;
+        border-left: 10px solid transparent;
+        border-right: 10px solid transparent;
+        border-bottom: 10px solid var(--bg-secondary);
+    }
+    
+    /* Bouncing Audio Waveform */
+    @keyframes waveBounce {
+        50% { transform: scaleY(1.8); }
+    }
+    
+    /* Camera Card Styles */
+    .webcam-container {
+        position: relative;
+        background-color: #000;
+        border-radius: 12px;
+        overflow: hidden;
+        aspect-ratio: 4/3;
+        border: 2px solid var(--border-color);
+        box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.6);
+    }
+    
+    #webcam-stream {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transform: scaleX(-1); /* Mirror camera */
+        background-color: #111;
+        transition: opacity 0.3s ease;
+    }
+    
+    .camera-placeholder {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        color: var(--text-muted);
+        background: radial-gradient(circle, var(--bg-primary) 0%, var(--bg-secondary) 100%);
+        transition: opacity 0.3s ease;
+    }
+    
+    .pulse-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        display: inline-block;
+        margin-right: 6px;
+    }
+    
+    .pulse-dot.live {
+        background-color: #2ec4b6;
+        box-shadow: 0 0 0 0 rgba(46, 196, 182, 0.7);
+        animation: pulseLive 1.6s infinite;
+    }
+    
+    .pulse-dot.off {
+        background-color: var(--text-muted);
+    }
+    
+    @keyframes pulseLive {
+        0% {
+            transform: scale(0.95);
+            box-shadow: 0 0 0 0 rgba(46, 196, 182, 0.7);
+        }
+        70% {
+            transform: scale(1);
+            box-shadow: 0 0 0 6px rgba(46, 196, 182, 0);
+        }
+        100% {
+            transform: scale(0.95);
+            box-shadow: 0 0 0 0 rgba(46, 196, 182, 0);
+        }
+    }
+    
+    .ai-feedback-banner {
+        background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.08) 0%, rgba(var(--accent-rgb), 0.02) 100%);
+        border: 1px solid rgba(var(--accent-rgb), 0.2);
+        border-radius: 10px;
+        font-size: 0.88rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4 animate-fade-in">
+    <!-- Back to Schedule Button -->
+    <div class="mb-4">
+        <a href="{{ url_for('study_planner') }}" class="btn btn-secondary-custom px-3 py-2">
+            <i class="bi bi-arrow-left me-2"></i>Back to Schedule
+        </a>
+    </div>
+
+    <!-- Centered Week Title & Left Topic Layout -->
+    <div class="class-header-container">
+        <div class="text-center">
+            <h1 class="week-title-centered mb-0">{{ week_title }}</h1>
+        </div>
+        <div class="text-start">
+            {% set clean_topic = plan.topic.split(': ')[1] if ': ' in plan.topic else plan.topic %}
+            <h2 class="day-topic-left mb-0">Day {{ plan.day_number }}: {{ clean_topic }}</h2>
+            <div class="text-muted small mt-2">
+                <i class="bi bi-calendar-event me-1"></i> <strong>Date Slot:</strong> {{ plan.date.strftime('%A, %d %b %Y') }}
+                <span class="mx-2">|</span>
+                <i class="bi bi-alarm me-1"></i> <strong>Practice Block:</strong> {{ current_user.preferred_study_time or '09:00 AM - 11:00 AM' }} ({{ plan.hours_allocated }} hrs allocated)
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Main Theory Section -->
+        <div class="col-lg-8">
+            <div class="classroom-card p-4 p-md-5 h-100 d-flex flex-column justify-content-between">
+                <div>
+                    <h5 class="fw-bold mb-4 text-primary-custom d-flex align-items-center gap-2">
+                        <i class="bi bi-journal-bookmark-fill text-accent-color"></i> Theoretical Definition
+                    </h5>
+                    <div id="theory-text" class="lecture-text-box p-4 mb-4">
+                        <!-- Populated dynamically via JS or falls back to DB description -->
+                        {{ plan.description }}
+                    </div>
+                </div>
+
+                <!-- Voice Explanation Player -->
+                <div class="voice-explain-card p-4 mt-4">
+                    <div class="row align-items-center g-3">
+                        <div class="col-md-7">
+                            <div class="d-flex align-items-center gap-2 mb-2">
+                                <span class="badge bg-info text-white px-2.5 py-1 rounded-pill"><i class="bi bi-volume-up-fill me-1"></i> Virtual Instructor</span>
+                                <h6 class="fw-bold mb-0 text-info">Audio Lecture Explain</h6>
+                            </div>
+                            <p class="text-secondary small mb-0">Click to listen to the instructor review this class module concepts in detail.</p>
+                        </div>
+                        <div class="col-md-5 text-md-end">
+                            <div class="d-inline-flex align-items-center gap-2">
+                                <select id="lecture-speed" class="form-select form-select-sm border-2 rounded-3 text-secondary" style="width: auto; height: 38px; border-color: var(--border-color);">
+                                    <option value="1">1.0x Speed</option>
+                                    <option value="1.2" selected>1.2x Speed</option>
+                                    <option value="1.4">1.4x Speed</option>
+                                </select>
+                                <button type="button" id="btn-play-lecture" class="btn btn-info text-white px-4 py-2 rounded-3 d-flex align-items-center gap-1.5" onclick="toggleLectureAudio()" style="height: 38px; font-weight: 500;">
+                                    <i class="bi bi-play-fill"></i>Listen Class
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Bouncing Audio Waveform -->
+                    <div id="lecture-waveform" class="d-none mt-3 justify-content-center align-items-center gap-2 py-2">
+                        <span style="display:inline-block; width:4px; height:12px; background-color:var(--info); border-radius:2px; animation: waveBounce 1s infinite 0.1s;"></span>
+                        <span style="display:inline-block; width:4px; height:22px; background-color:var(--info); border-radius:2px; animation: waveBounce 1s infinite 0.2s;"></span>
+                        <span style="display:inline-block; width:4px; height:32px; background-color:var(--info); border-radius:2px; animation: waveBounce 1s infinite 0.3s;"></span>
+                        <span style="display:inline-block; width:4px; height:18px; background-color:var(--info); border-radius:2px; animation: waveBounce 1s infinite 0.4s;"></span>
+                        <span style="display:inline-block; width:4px; height:28px; background-color:var(--info); border-radius:2px; animation: waveBounce 1s infinite 0.5s;"></span>
+                        <span style="display:inline-block; width:4px; height:12px; background-color:var(--info); border-radius:2px; animation: waveBounce 1s infinite 0.6s;"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Sidebar: Camera & AI Tutor -->
+        <div class="col-lg-4 d-flex flex-column gap-4">
+            <!-- Live Interview Camera Card -->
+            <div class="classroom-card p-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold mb-0 text-primary-custom d-flex align-items-center gap-2">
+                        <i class="bi bi-camera-video-fill text-accent-color"></i> Live Interview Camera
+                    </h5>
+                    <span class="badge bg-secondary-custom text-secondary d-flex align-items-center" style="font-size: 0.8rem;">
+                        <span id="camera-status-dot" class="pulse-dot off"></span>
+                        <span id="camera-status-text">OFFLINE</span>
+                    </span>
+                </div>
+                
+                <!-- Video Container -->
+                <div class="webcam-container mb-3">
+                    <video id="webcam-stream" autoplay playsinline muted class="d-none"></video>
+                    <div id="webcam-placeholder" class="camera-placeholder text-center">
+                        <i class="bi bi-camera-video text-muted mb-2" id="camera-placeholder-icon" style="font-size: 2.5rem;"></i>
+                        <span class="small fw-medium" id="camera-placeholder-text">Camera Stream is Closed</span>
+                    </div>
+                </div>
+
+                <!-- Camera Controls & Device Selector -->
+                <div class="mb-3">
+                    <label for="camera-select" class="form-label small text-secondary fw-semibold mb-1">Select Camera Device</label>
+                    <select id="camera-select" class="form-select form-select-sm border-2 rounded-3 text-secondary" style="border-color: var(--border-color);" disabled>
+                        <option value="">Default Camera</option>
+                    </select>
+                </div>
+                
+                <div class="d-flex gap-2 mb-3">
+                    <button type="button" id="btn-toggle-camera" class="btn btn-primary-custom w-100 py-2 rounded-3 fw-semibold" onclick="toggleWebcam()">
+                        <i class="bi bi-camera-video-fill me-1.5"></i>Start Camera
+                    </button>
+                </div>
+
+                <!-- AI Interview Coach Feedback Panel -->
+                <div class="ai-feedback-banner p-3">
+                    <div class="d-flex align-items-center gap-2 mb-1">
+                        <i class="bi bi-stars text-accent-color"></i>
+                        <span class="fw-bold text-accent-color" style="font-size: 0.85rem;">AI Interview Coach</span>
+                    </div>
+                    <div id="ai-posture-tips" class="text-secondary small">
+                        Camera is currently disabled. Start the camera to activate real-time posture feedback.
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tutor Q&A / Voice Doubt Clearing Section -->
+            <div class="classroom-card p-4 d-flex flex-column justify-content-between flex-grow-1">
+                <div>
+                    <h5 class="fw-bold mb-3 text-primary-custom d-flex align-items-center gap-2">
+                        <i class="bi bi-cpu-fill text-accent-color"></i> Interactive AI Tutor
+                    </h5>
+                    <p class="text-secondary small mb-3">Type any doubt regarding today's class topics. The AI Tutor will respond and read the clarification aloud instantly.</p>
+                    
+                    <!-- Chat Container -->
+                    <div id="qa-chat-box" class="d-flex flex-column gap-3 mb-3" style="max-height: 250px; overflow-y: auto;">
+                        <div class="d-flex align-items-start gap-2">
+                            <div class="bg-primary-custom text-white rounded-circle p-2 d-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
+                                <i class="bi bi-chat-left-text-fill"></i>
+                            </div>
+                            <div class="tutor-bubble p-3 text-secondary" style="font-size: 0.92rem;">
+                                Hello! I am your voice-assisted AI study companion. Do you have any questions or doubts about this classroom lecture? Ask below!
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Input Frame -->
+                <div>
+                    <div class="mb-3">
+                        <textarea id="doubt-input" class="form-control rounded-3 p-3 text-secondary" rows="2" placeholder="Enter your doubt regarding this class taken..."></textarea>
+                    </div>
+                    <div id="doubt-status" class="small mb-2 text-start"></div>
+                    <div class="d-flex gap-2">
+                        <button type="button" id="btn-submit-doubt" class="btn btn-primary-custom w-100 py-2.5 rounded-3 fw-semibold" onclick="submitDoubt()">
+                            <i class="bi bi-send-fill me-1.5"></i>Ask &amp; Listen Answer
+                        </button>
+                        <button type="button" id="btn-stop-tutor" class="btn btn-outline-danger px-3 d-none" onclick="stopTutorSpeech()" title="Stop Speaking">
+                            <i class="bi bi-volume-mute-fill"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const dayNumber = {{ plan.day_number }};
+    const dbTopic = "{{ plan.topic|safe }}";
+    const dbDesc = "{{ plan.description|safe }}";
+
+    // Detailed Week 1 syllabus mapping (synced with study_planner)
+    const week1ClassData = {
+        1: {
+            theory: "<strong>Variables and Data Types</strong> form the foundation of any programming language, but Python's implementation is unique. In Python, variables are dynamically bound labels referencing values in memory. When you assign <code>x = 5</code>, Python creates an integer object <code>5</code> (with type, value, and reference count) and binds the name <code>x</code> to it. <br><br><strong>Mutability vs Immutability:</strong> Immutable objects (like integers, floats, strings, and tuples) cannot be altered in-place. If you modify them, Python creates a new object in memory. Mutable objects (like lists, dictionaries, and sets) can be altered in-place without changing their memory address. This is critical for function parameters: passing mutable types can result in side-effects, as modifications persist outside the function scope.",
+            audioText: "Welcome to Day 1 Audio Class on Variables and Data Types. In Python, variables are not container boxes that hold data. Instead, they are dynamic labels or references that point to objects in memory. For example, when you declare x equals 5, Python creates an integer object with value 5, and points x to it. Data types are categorized into mutable and immutable. Mutable objects like lists can be modified in place. Immutable objects like strings or numbers cannot be modified. If you try to change them, Python creates a brand new object in memory. Understanding this distinction is key to passing arguments to functions and avoiding bugs."
+        },
+        2: {
+            theory: "<strong>Operators and Expressions</strong> permit arithmetic, logical, and relational evaluations.<br><br><strong>Key Operations:</strong> Arithmetic includes standard mathematical symbols (with double slash <code>//</code> for integer division and double asterisk <code>**</code> for exponentiation). Comparison operators return boolean values. <br><br><strong>Identity check (<code>is</code>) vs Equality (<code>==</code>):</strong> The identity operator <code>is</code> compares whether two variables point to the exact same memory address (e.g. <code>id(a) == id(b)</code>). The equality operator <code>==</code> compares whether the values of the objects are equal. Python performs <strong>integer interning</strong> for numbers between -5 and 256, reusing their references to save memory, which causes <code>is</code> to evaluate to True for these values but False for larger integers.",
+            audioText: "Welcome to Day 2 Audio Class on Operators and Expressions. Operators are symbols that execute operations. Arithmetic operators include floor division and exponentiation. Logical operators perform short-circuiting. For example, in an 'and' expression, if the first operand is false, the second is never evaluated. Identity check using 'is' verifies if two variables point to the same memory reference, which is different from '==', which checks value equality. Python caches small integers between -5 and 256, which are interned in memory."
+        },
+        3: {
+            theory: "<strong>Conditional Logic</strong> handles branching execution routes. Evaluation depends on truthy and falsy values.<br><br><strong>Truthy/Falsy Rules:</strong> In Python, empty collections (empty list <code>[]</code>, empty dict <code>{}</code>, empty tuple <code>()</code>, empty string <code>''</code>), numeric zero (<code>0</code>, <code>0.0</code>), <code>None</code>, and <code>False</code> are evaluated as <strong>falsy</strong>. All other values evaluate to <strong>truthy</strong>. <br><br><strong>Pattern Matching:</strong> Python 3.10+ introduced structural pattern matching via <code>match-case</code>, allowing matching of datatypes, dictionary keys, and sequence formats directly with cleaner syntax than long <code>if-elif-else</code> cascades.",
+            audioText: "Welcome to Day 3 Audio Class on Conditional Logic. Conditionals allow code to make decisions. In Python, we use if, elif, and else. Python relies on truthy and falsy values. Instead of checking if a list length is greater than zero, you can check the list directly. An empty list is falsy, while a populated list is truthy. Python 3.10 also introduced structural pattern matching using match-case, which acts as a powerful switch statement."
+        },
+        4: {
+            theory: "<strong>Loops and Control Flow</strong> permit repetitious operations.<br><br><strong>Loop Formats:</strong> <code>for</code> loops iterate over sequences or ranges, while <code>while</code> loops execute until a condition fails.<br><br><strong>Loop Else Clause:</strong> Python supports an <code>else</code> block in loops, which executes *only if the loop terminates normally* without encountering a <code>break</code> statement. If a <code>break</code> is terminated, the <code>else</code> block is skipped. This simplifies search operations, eliminating the need for flag variables. <code>continue</code> skips to the next cycle, and <code>pass</code> serves as a placeholder.",
+            audioText: "Welcome to Day 4 Audio Class on Loops and Control Flow. Loops let us repeat blocks of code. We use for loops for collections and while loops for condition-based cycles. Control statements like break let us exit early, and continue lets us skip the rest of the current iteration. An interesting Python feature is the loop else block. This block runs only if the loop completed normally without encountering a break statement. This is highly useful for search algorithms."
+        },
+        5: {
+            theory: "<strong>Functions and Variable Scope</strong> isolate reusable logic.<br><br><strong>Variable Scoping:</strong> Scopes are resolved following the <strong>LEGB rule</strong>: Local (inside the function), Enclosing (nested functions), Global (module level), and Built-in (built-in functions). <br><br><strong>Unpacking parameters:</strong> Functions support variable length parameter bindings. <code>*args</code> collects arbitrary positional arguments into a <strong>tuple</strong>. <code>**kwargs</code> collects additional keyword parameters into a <strong>dictionary</strong>. Declaring global variables inside functions requires the <code>global</code> keyword.",
+            audioText: "Welcome to Day 5 Audio Class on Functions and Variable Scope. Functions are the building blocks of clean code. Python uses the LEGB rule to resolve variable scopes, checking Local, then Enclosing, then Global, and finally Built-in namespaces. Arguments can be positional or keyword-based. We use asterisks args to collect extra positional arguments as a tuple, and double asterisks kwargs to collect keyword arguments as a dictionary. To modify global variables, use the global keyword."
+        },
+        6: {
+            theory: "<strong>String Manipulations</strong> cover slicing, parsing, and formatting.<br><br><strong>Slicing & Formatting:</strong> Strings are immutable sequences of characters. Slicing syntax is <code>[start:stop:step]</code>. F-strings evaluate variables at runtime and execute faster because Python optimizes them directly into byte code operations.<br><br><strong>Concatenation Performance:</strong> Concatenating strings in a loop using <code>+</code> creates copies of strings at each step, running in quadratic $O(n^2)$ time. Using <code>''.join(list)</code> pre-allocates memory and runs in efficient $O(n)$ time, making it significantly more memory-efficient.",
+            audioText: "Welcome to Day 6 Audio Class on String Manipulations. Strings are immutable, meaning they cannot be modified in place. When concatenating strings inside a loop using the plus sign, Python is forced to create a new string copy every step, which is highly inefficient. Instead, use the join method, which pre-allocates memory and runs in O(n) time. We also use slicing and f-strings for efficient and readable string formatting."
+        },
+        7: {
+            theory: "<strong>Lists, Tuples, and Dictionaries</strong> are core built-in data collections.<br><br><strong>Lists:</strong> Mutable sequences stored as dynamic arrays. Appending is amortized $O(1)$, but searching is $O(n)$ by value.<br><br><strong>Tuples:</strong> Immutable sequences that consume less memory. Because they cannot change, they are hashable and can serve as dictionary keys.<br><br><strong>Dictionaries:</strong> Highly-optimized hash tables mapping unique keys to values. Average lookups, insertions, and deletions run in constant $O(1)$ time. Keys must be immutable (hashable). Python resolves collisions via open addressing.",
+            audioText: "Welcome to Day 7 Audio Class on Lists, Tuples, and Dictionaries. These are Python's core collections. Lists are mutable and act as dynamic arrays. Tuples are immutable, consume less memory, and are hashable, which means they can be dictionary keys. Dictionaries are highly optimized hash tables that map keys to values, achieving constant-time complexity for lookups, insertions, and deletions on average."
+        }
+    };
+
+    let activeClassData = week1ClassData[dayNumber];
+    if (!activeClassData) {
+        // Fallback for Day 8-30
+        const cleanTopic = dbTopic.includes(': ') ? dbTopic.split(': ')[1] : dbTopic;
+        activeClassData = {
+            theory: `<strong>Theoretical Class: ${cleanTopic}</strong><br><br>${dbDesc}<br><br>When preparing this topic for interviews, keep the following key architectural points in mind: <ol><li>Understand the underlying data models and how database constraints, server structures, or standard frameworks manage resources.</li><li>Always analyze performance trade-offs (e.g. read versus write speed, computational complexity, storage footprint).</li><li>Consider real-world failure states and how to write robust, testable logic to handle them.</li></ol>`,
+            audioText: `Welcome to Day ${dayNumber} Audio Class on ${cleanTopic}. The core objective of this lesson is to master the technical concepts surrounding this topic. Make sure you understand the design patterns, architectural trade-offs, and best practices. Interviewers will often ask you to explain how you would design, optimize, or troubleshoot code that integrates this component.`
+        };
+    }
+
+    // Load Theory content immediately
+    document.addEventListener('DOMContentLoaded', () => {
+        document.getElementById('theory-text').innerHTML = activeClassData.theory;
+    });
+
+    // Lecture Audio Explainer Speech Synthesis logic
+    let lectureUtterance = null;
+    let isLecturePlaying = false;
+
+    function toggleLectureAudio() {
+        if (!window.speechSynthesis) {
+            alert("Your browser does not support Speech Synthesis. Please use a modern desktop browser.");
+            return;
+        }
+
+        const playBtn = document.getElementById('btn-play-lecture');
+        const waveform = document.getElementById('lecture-waveform');
+        
+        if (isLecturePlaying) {
+            window.speechSynthesis.cancel();
+            isLecturePlaying = false;
+            playBtn.innerHTML = '<i class="bi bi-play-fill"></i>Listen Class';
+            playBtn.className = 'btn btn-info text-white px-4 py-2 rounded-3 d-flex align-items-center gap-1.5';
+            waveform.classList.add('d-none');
+            waveform.classList.remove('d-flex');
+        } else {
+            // Cancel any tutor speech first
+            stopTutorSpeech();
+            
+            const textToSpeak = activeClassData.audioText;
+            if (!textToSpeak) return;
+
+            window.speechSynthesis.cancel();
+            
+            lectureUtterance = new SpeechSynthesisUtterance(textToSpeak);
+            const speedSelect = document.getElementById('lecture-speed');
+            lectureUtterance.rate = parseFloat(speedSelect.value) || 1.2;
+            if (typeof window.setFemaleVoice === 'function') {
+                window.setFemaleVoice(lectureUtterance);
+            }
+
+            lectureUtterance.onend = () => {
+                isLecturePlaying = false;
+                playBtn.innerHTML = '<i class="bi bi-play-fill"></i>Listen Class';
+                playBtn.className = 'btn btn-info text-white px-4 py-2 rounded-3 d-flex align-items-center gap-1.5';
+                waveform.classList.add('d-none');
+                waveform.classList.remove('d-flex');
+            };
+
+            lectureUtterance.onerror = (e) => {
+                console.error("Lecture SpeechSynthesis error:", e);
+                isLecturePlaying = false;
+                playBtn.innerHTML = '<i class="bi bi-play-fill"></i>Listen Class';
+                playBtn.className = 'btn btn-info text-white px-4 py-2 rounded-3 d-flex align-items-center gap-1.5';
+                waveform.classList.add('d-none');
+                waveform.classList.remove('d-flex');
+            };
+
+            isLecturePlaying = true;
+            playBtn.innerHTML = '<i class="bi bi-stop-fill"></i>Stop Lesson';
+            playBtn.className = 'btn btn-danger px-4 py-2 rounded-3 d-flex align-items-center gap-1.5';
+            waveform.classList.remove('d-none');
+            waveform.classList.add('d-flex');
+
+            window.speechSynthesis.speak(lectureUtterance);
+        }
+    }
+
+    // Tutor Q&A speech synthesis logic
+    let tutorUtterance = null;
+    let isTutorSpeaking = false;
+
+    function stopTutorSpeech() {
+        if (window.speechSynthesis && isTutorSpeaking) {
+            window.speechSynthesis.cancel();
+            isTutorSpeaking = false;
+            document.getElementById('btn-stop-tutor').classList.add('d-none');
+        }
+    }
+
+    function speakTutorResponse(text) {
+        if (!window.speechSynthesis) return;
+        
+        // Cancel any active speech
+        window.speechSynthesis.cancel();
+        isLecturePlaying = false;
+        
+        // Update lecture audio buttons just in case
+        const playBtn = document.getElementById('btn-play-lecture');
+        const waveform = document.getElementById('lecture-waveform');
+        if (playBtn) {
+            playBtn.innerHTML = '<i class="bi bi-play-fill"></i>Listen Class';
+            playBtn.className = 'btn btn-info text-white px-4 py-2 rounded-3 d-flex align-items-center gap-1.5';
+        }
+        if (waveform) {
+            waveform.classList.add('d-none');
+        }
+
+        tutorUtterance = new SpeechSynthesisUtterance(text);
+        tutorUtterance.rate = 1.1; // Friendly natural speed
+        if (typeof window.setFemaleVoice === 'function') {
+            window.setFemaleVoice(tutorUtterance);
+        }
+
+        tutorUtterance.onstart = () => {
+            isTutorSpeaking = true;
+            document.getElementById('btn-stop-tutor').classList.remove('d-none');
+        };
+
+        tutorUtterance.onend = () => {
+            isTutorSpeaking = false;
+            document.getElementById('btn-stop-tutor').classList.add('d-none');
+        };
+
+        tutorUtterance.onerror = (e) => {
+            console.error("Tutor SpeechSynthesis error:", e);
+            isTutorSpeaking = false;
+            document.getElementById('btn-stop-tutor').classList.add('d-none');
+        };
+
+        window.speechSynthesis.speak(tutorUtterance);
+    }
+
+    // Submit user doubt to backend & read response out loud
+    function submitDoubt() {
+        const doubtText = document.getElementById('doubt-input').value.trim();
+        const chatBox = document.getElementById('qa-chat-box');
+        const statusDiv = document.getElementById('doubt-status');
+
+        if (!doubtText) {
+            statusDiv.innerHTML = "<span class='text-danger'>Please write down your doubt first.</span>";
+            return;
+        }
+
+        statusDiv.innerHTML = "<span class='text-info'><i class='bi bi-hourglass-split animate-spin me-1'></i> Tutor thinking...</span>";
+        document.getElementById('btn-submit-doubt').disabled = true;
+
+        // 1. Append User Question to chat box
+        const userMsgDiv = document.createElement('div');
+        userMsgDiv.className = "d-flex align-items-start gap-2 justify-content-end mb-3";
+        userMsgDiv.innerHTML = `
+            <div class="p-3 text-white rounded-3 bg-primary-custom" style="font-size: 0.92rem; max-width: 80%;">
+                ${doubtText}
+            </div>
+            <div class="bg-secondary text-dark rounded-circle p-2 d-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
+                <i class="bi bi-person-fill"></i>
+            </div>
+        `;
+        chatBox.appendChild(userMsgDiv);
+        chatBox.scrollTop = chatBox.scrollHeight;
+
+        // Clear input text
+        document.getElementById('doubt-input').value = '';
+
+        // 2. Fetch AI Tutor Response from backend route
+        fetch('/ask-class-doubt', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                day_num: dayNumber,
+                question: doubtText
+            })
+        })
+        .then(response => {
+            if (!response.ok) {
+                throw new Error("Network response was not ok");
+            }
+            return response.json();
+        })
+        .then(data => {
+            statusDiv.innerHTML = "<span class='text-success'><i class='bi bi-check-circle-fill me-1'></i> Explained!</span>";
+            document.getElementById('btn-submit-doubt').disabled = false;
+
+            const tutorAnswer = data.answer;
+
+            // 3. Append Tutor Answer to chat box
+            const tutorMsgDiv = document.createElement('div');
+            tutorMsgDiv.className = "d-flex align-items-start gap-2 mb-3";
+            tutorMsgDiv.innerHTML = `
+                <div class="bg-primary-custom text-white rounded-circle p-2 d-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
+                    <i class="bi bi-chat-left-text-fill"></i>
+                </div>
+                <div class="tutor-bubble p-3 text-secondary" style="font-size: 0.92rem; max-width: 80%;">
+                    ${tutorAnswer}
+                </div>
+            `;
+            chatBox.appendChild(tutorMsgDiv);
+            chatBox.scrollTop = chatBox.scrollHeight;
+
+            // 4. Instantly read response aloud
+            speakTutorResponse(tutorAnswer);
+        })
+        .catch(error => {
+            console.error("Doubt clearance error:", error);
+            statusDiv.innerHTML = "<span class='text-danger'>Tutor offline. Please try again.</span>";
+            document.getElementById('btn-submit-doubt').disabled = false;
+        });
+    }
+
+    // Webcam Accessibility & AI Posture check integration
+    let localStream = null;
+    let postureInterval = null;
+    
+    // List of simulated AI coaching statements
+    const postureTips = [
+        "Good posture! Sit upright to maintain an authoritative posture.",
+        "Excellent eye contact with the screen. Keep it up!",
+        "Lighting is great. Clear facial visibility helps with AI cues.",
+        "Gaze direction is centered. You look focused.",
+        "Your alignment is centered. Good presentation alignment.",
+        "Remember to speak clearly and practice voice projection.",
+        "Slight lean forward detected. This shows high engagement!",
+        "Excellent head positioning. You look confident."
+    ];
+    
+    async function initCameraDevices() {
+        const selectEl = document.getElementById('camera-select');
+        const placeholderIcon = document.getElementById('camera-placeholder-icon');
+        const placeholderText = document.getElementById('camera-placeholder-text');
+        const toggleBtn = document.getElementById('btn-toggle-camera');
+        
+        if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) {
+            console.log("Device enumeration not supported.");
+            if (placeholderIcon && placeholderText) {
+                placeholderIcon.className = "bi bi-exclamation-triangle-fill text-danger mb-2";
+                placeholderText.innerHTML = '<span class="text-danger fw-bold">Insecure Connection</span><br><span class="text-muted" style="font-size: 0.75rem; display: block; margin-top: 4px; line-height: 1.3; padding: 0 10px;">Browsers block camera access in HTTP connections. Please access the application via <b>http://localhost:5000</b> or <b>http://127.0.0.1:5000</b>.</span>';
+            }
+            if (toggleBtn) {
+                toggleBtn.disabled = true;
+                toggleBtn.classList.add('opacity-50');
+                toggleBtn.innerHTML = '<i class="bi bi-camera-video-off-fill me-1.5"></i>Blocked by Browser';
+            }
+            return;
+        }
+        try {
+            const devices = await navigator.mediaDevices.enumerateDevices();
+            const videoDevices = devices.filter(device => device.kind === 'videoinput');
+            const currentValue = selectEl.value;
+            selectEl.innerHTML = '';
+            
+            if (videoDevices.length === 0) {
+                const opt = document.createElement('option');
+                opt.value = "";
+                opt.text = "No cameras detected";
+                selectEl.appendChild(opt);
+                selectEl.disabled = true;
+                return;
+            }
+            
+            videoDevices.forEach((device, index) => {
+                const opt = document.createElement('option');
+                opt.value = device.deviceId;
+                opt.text = device.label || `Camera ${index + 1}`;
+                selectEl.appendChild(opt);
+            });
+            if (currentValue && videoDevices.some(d => d.deviceId === currentValue)) {
+                selectEl.value = currentValue;
+            }
+            selectEl.disabled = false;
+        } catch (err) {
+            console.error("Error listing camera devices:", err);
+        }
+    }
+    
+    async function toggleWebcam() {
+        const videoEl = document.getElementById('webcam-stream');
+        const placeholderEl = document.getElementById('webcam-placeholder');
+        const toggleBtn = document.getElementById('btn-toggle-camera');
+        const statusDot = document.getElementById('camera-status-dot');
+        const statusText = document.getElementById('camera-status-text');
+        const coachTips = document.getElementById('ai-posture-tips');
+        const cameraSelect = document.getElementById('camera-select');
+        
+        if (localStream) {
+            // Stop stream
+            stopWebcamStream();
+            
+            videoEl.classList.add('d-none');
+            placeholderEl.classList.remove('d-none');
+            toggleBtn.innerHTML = '<i class="bi bi-camera-video-fill me-1.5"></i>Start Camera';
+            toggleBtn.className = 'btn btn-primary-custom w-100 py-2 rounded-3 fw-semibold';
+            statusDot.className = 'pulse-dot off';
+            statusText.innerText = 'OFFLINE';
+            
+            // Clear AI intervals
+            if (postureInterval) {
+                clearInterval(postureInterval);
+                postureInterval = null;
+            }
+            coachTips.innerText = 'Camera is currently disabled. Start the camera to activate real-time posture feedback.';
+            cameraSelect.disabled = true;
+        } else {
+            // Start stream
+            const selectedDeviceId = cameraSelect.value;
+            const constraints = {
+                video: selectedDeviceId ? { deviceId: { exact: selectedDeviceId } } : true,
+                audio: false
+            };
+            
+            try {
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                    throw new Error("Camera API is not supported in this browser context.");
+                }
+                const stream = await navigator.mediaDevices.getUserMedia(constraints);
+                localStream = stream;
+                videoEl.srcObject = stream;
+                videoEl.classList.remove('d-none');
+                placeholderEl.classList.add('d-none');
+                
+                toggleBtn.innerHTML = '<i class="bi bi-camera-video-off-fill me-1.5"></i>Stop Camera';
+                toggleBtn.className = 'btn btn-danger w-100 py-2 rounded-3 fw-semibold';
+                statusDot.className = 'pulse-dot live';
+                statusText.innerText = 'LIVE';
+                
+                // Get labels (permissions granted now)
+                await initCameraDevices();
+                if (selectedDeviceId) {
+                    cameraSelect.value = selectedDeviceId;
+                }
+                cameraSelect.disabled = false;
+                
+                // Start AI Posture check simulator
+                coachTips.innerText = 'AI Interview Coach active. Analyzing video feed...';
+                postureInterval = setInterval(() => {
+                    const randomTip = postureTips[Math.floor(Math.random() * postureTips.length)];
+                    coachTips.innerHTML = `<i class="bi bi-check-circle-fill text-success me-1.5"></i>${randomTip}`;
+                }, 7000);
+                
+            } catch (err) {
+                console.error("Camera access error:", err);
+                let userMsg = "Could not access your webcam. ";
+                let htmlMsg = `<span class="text-danger"><i class="bi bi-exclamation-triangle-fill me-1.5"></i>Camera access failed.</span>`;
+                
+                if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
+                    userMsg += "\n\nCamera permission was BLOCKED. Please click the Lock/Padlock icon in your browser's address bar next to the URL, change the Camera setting to 'Allow', and reload the page to try again.";
+                    htmlMsg = `<span class="text-danger"><i class="bi bi-shield-slash-fill me-1.5"></i>Permission Blocked. Reset in URL bar.</span>`;
+                } else if (err.name === 'NotFoundError' || err.name === 'DevicesNotFoundError') {
+                    userMsg += "\n\nNo camera hardware was found. Please plug in a webcam and try again.";
+                    htmlMsg = `<span class="text-danger"><i class="bi bi-x-circle-fill me-1.5"></i>No camera hardware found.</span>`;
+                } else {
+                    userMsg += "\n\nError: " + err.message + "\n\nPlease ensure your camera is not being used by another application.";
+                }
+                
+                alert(userMsg);
+                coachTips.innerHTML = htmlMsg;
+            }
+        }
+    }
+    
+    function stopWebcamStream() {
+        if (localStream) {
+            localStream.getTracks().forEach(track => track.stop());
+            localStream = null;
+        }
+    }
+    
+    // Handle camera device change
+    document.getElementById('camera-select').addEventListener('change', async () => {
+        if (localStream) {
+            // Stop current stream
+            stopWebcamStream();
+            if (postureInterval) {
+                clearInterval(postureInterval);
+                postureInterval = null;
+            }
+            
+            // Re-toggle with new device
+            localStream = null;
+            await toggleWebcam();
+        }
+    });
+    
+    // Initialize available devices in dropdown on page load
+    window.addEventListener('load', () => {
+        initCameraDevices();
+    });
+
+    // Stop speaking and camera when leaving the page
+    window.addEventListener('beforeunload', () => {
+        if (window.speechSynthesis) {
+            window.speechSynthesis.cancel();
+        }
+        stopWebcamStream();
+        if (postureInterval) {
+            clearInterval(postureInterval);
+        }
+    });
+</script>
+{% endblock %}

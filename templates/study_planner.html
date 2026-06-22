@@ -1,0 +1,986 @@
+{% extends "base.html" %}
+
+{% block title %}Daily Planner - InterviewPrep Pro{% endblock %}
+
+{% block header_title %}30-Day Study Planner{% endblock %}
+
+{% block styles %}
+<style>
+    /* Premium EdTech Styling (LeetCode / Coursera Inspired) */
+    .roadmap-header-card {
+        background: linear-gradient(135deg, var(--accent-color) 0%, #312e81 100%);
+        color: #ffffff;
+        border: none;
+        border-radius: 16px;
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .roadmap-header-card::after {
+        content: '';
+        position: absolute;
+        top: -50%;
+        right: -20%;
+        width: 400px;
+        height: 400px;
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(255,255,255,0.08) 0%, transparent 70%);
+        pointer-events: none;
+    }
+
+    .progress-track-custom {
+        height: 10px;
+        background-color: rgba(255, 255, 255, 0.2);
+        border-radius: 20px;
+        overflow: hidden;
+    }
+
+    .progress-fill-custom {
+        height: 100%;
+        background: linear-gradient(90deg, #10b981 0%, #34d399 100%);
+        border-radius: 20px;
+        width: 0%;
+        transition: width 1s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .planner-aside {
+        max-height: 80vh;
+        overflow-y: auto;
+        border-radius: 16px;
+    }
+
+    .week-accordion-item {
+        border: 1px solid var(--border-color);
+        border-radius: 12px !important;
+        margin-bottom: 0.75rem;
+        overflow: hidden;
+        background-color: var(--bg-secondary);
+        transition: all 0.2s ease;
+    }
+
+    .week-accordion-item:hover {
+        box-shadow: var(--card-shadow);
+        border-color: rgba(var(--accent-rgb), 0.3);
+    }
+
+    .week-accordion-btn {
+        font-family: var(--font-heading);
+        font-weight: 600;
+        font-size: 0.98rem;
+        color: var(--text-primary);
+        padding: 1rem 1.25rem;
+    }
+
+    .week-accordion-btn:not(.collapsed) {
+        background-color: rgba(var(--accent-rgb), 0.04);
+        color: var(--accent-color);
+        box-shadow: none;
+    }
+
+    .study-day-link {
+        transition: all 0.2s ease;
+        border-radius: 8px;
+        margin-bottom: 0.25rem;
+        text-decoration: none;
+        color: var(--text-secondary);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .study-day-link:hover {
+        background-color: var(--bg-tertiary);
+        color: var(--text-primary);
+        padding-left: 0.5rem;
+    }
+
+    .study-day-link.active-day {
+        background-color: rgba(var(--accent-rgb), 0.08);
+        color: var(--accent-color) !important;
+        font-weight: 600;
+        border-left: 4px solid var(--accent-color);
+        padding-left: 0.5rem;
+    }
+
+    .detail-card {
+        border-radius: 16px;
+        border: 1px solid var(--border-color);
+        background-color: var(--bg-secondary);
+        box-shadow: var(--card-shadow);
+    }
+
+    .resource-card {
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        transition: all 0.2s ease;
+        background-color: var(--bg-secondary);
+    }
+
+    .resource-card:hover {
+        transform: translateY(-2px);
+        box-shadow: var(--card-shadow);
+        border-color: rgba(var(--accent-rgb), 0.3);
+    }
+
+    .video-lecture-card {
+        border: 1px solid var(--border-color);
+        border-radius: 14px;
+        overflow: hidden;
+        transition: all 0.25s ease;
+        background-color: var(--bg-secondary);
+    }
+
+    .video-lecture-card:hover {
+        transform: translateY(-3px);
+        box-shadow: var(--card-shadow-hover);
+        border-color: rgba(var(--accent-rgb), 0.3);
+    }
+
+    .ai-companion-card {
+        background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.05) 0%, rgba(var(--accent-rgb), 0.01) 100%);
+        border: 1px dashed rgba(var(--accent-rgb), 0.4) !important;
+        border-radius: 16px;
+        position: relative;
+    }
+
+    .ai-companion-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background-image: radial-gradient(rgba(var(--accent-rgb), 0.04) 1px, transparent 0);
+        background-size: 16px 16px;
+        z-index: 0;
+        border-radius: 16px;
+        pointer-events: none;
+    }
+
+    .ai-interactive-panel {
+        position: relative;
+        z-index: 1;
+    }
+
+    /* Pulsing AI badge */
+    .pulse-ai-badge {
+        animation: pulseAnimation 2s infinite;
+    }
+
+    @keyframes pulseAnimation {
+        0% { transform: scale(1); opacity: 0.9; }
+        50% { transform: scale(1.05); opacity: 1; box-shadow: 0 0 10px rgba(var(--accent-rgb), 0.4); }
+        100% { transform: scale(1); opacity: 0.9; }
+    }
+
+    /* Bouncing Audio Waveform */
+    @keyframes waveBounce {
+        0%, 100% { transform: scaleY(1); }
+        50% { transform: scaleY(1.8); }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+{% if not current_user.setup_completed %}
+<!-- Warning Banner for Unconfigured Setup -->
+<div class="row">
+    <div class="col-12 animate-fade-in">
+        <div class="custom-card text-center py-5">
+            <i class="bi bi-calendar-x text-muted" style="font-size: 4rem;"></i>
+            <h3 class="mt-4 fw-bold">No Active Study Plan</h3>
+            <p class="text-secondary mb-4">Complete the interview setup to generate your 30-day roadmap and access study topics.</p>
+            <a href="{{ url_for('setup') }}" class="btn btn-primary-custom"><i class="bi bi-sliders me-2"></i>Configure Setup</a>
+        </div>
+    </div>
+</div>
+{% else %}
+<!-- Jinja stats calculations -->
+{% set completed_days = plans | selectattr('is_completed') | list | length %}
+{% set total_days = plans | length %}
+{% set progress_pct = (completed_days / total_days * 100) | round | int if total_days > 0 else 0 %}
+
+<div class="container-fluid px-0 animate-fade-in">
+    <!-- Premium Roadmap Header & Stats -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="roadmap-header-card p-4 p-md-5 shadow-lg">
+                <div class="row align-items-center g-4">
+                    <div class="col-md-7">
+                        <span class="badge bg-white text-primary fw-bold mb-2 px-3 py-1.5 rounded-pill shadow-sm">
+                            <i class="bi bi-rocket-takeoff-fill me-1"></i> AI Roadmap Active
+                        </span>
+                        <h1 class="fw-extrabold text-white mb-2" style="font-family: var(--font-heading); font-size: 2.2rem; letter-spacing: -0.5px;">
+                            {{ current_user.company_name or 'Target Company' }} Preparation Path
+                        </h1>
+                        <p class="text-white text-opacity-80 mb-0" style="font-size: 1.05rem;">
+                            Customized 30-day schedule targeting an <strong>{{ current_user.experience_level or 'Developer' }}</strong> role.
+                        </p>
+                    </div>
+                    <div class="col-md-5">
+                        <div class="bg-white bg-opacity-10 p-4 rounded-4 border border-white border-opacity-10 backdrop-blur">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="text-white text-opacity-90 fw-semibold">Syllabus Completion</span>
+                                <span class="badge bg-success text-white px-2.5 py-1 fw-bold fs-6 shadow-sm">{{ progress_pct }}%</span>
+                            </div>
+                            <div class="progress-track-custom mb-3">
+                                <div class="progress-fill-custom" style="width: {{ progress_pct }}%;"></div>
+                            </div>
+                            <div class="d-flex justify-content-between text-white text-opacity-80 small">
+                                <span><i class="bi bi-check2-circle me-1 text-success"></i> <strong>{{ completed_days }}</strong> / {{ total_days }} Days Done</span>
+                                <span><i class="bi bi-clock-history me-1 text-info"></i> <strong>{{ current_user.daily_hours or 2.0 }}h</strong> Daily Blocks</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Sidebar Navigation Column (Left) -->
+        <div class="col-lg-4">
+            <div class="custom-card p-3 planner-aside">
+                <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+                    <h6 class="fw-bold mb-0 text-primary-custom"><i class="bi bi-calendar3 me-1.5"></i>Roadmap Schedule</h6>
+                    <span class="badge bg-secondary text-dark" style="font-size: 0.8rem;">30-Day Track</span>
+                </div>
+                
+                <div class="accordion accordion-flush" id="weeksAccordion">
+                    {% for week in [1, 2, 3, 4] %}
+                    {% set week_titles = {
+                        1: "Week 1: Python Basics",
+                        2: "Week 2: Advanced Python & DB",
+                        3: "Week 3: Full Stack MVC (Project Level)",
+                        4: "Week 4: Interview Prep & System Design"
+                    } %}
+                    {% set week_completed = plans | selectattr('week_number', 'equalto', week) | selectattr('is_completed') | list | length %}
+                    {% set week_total = plans | selectattr('week_number', 'equalto', week) | list | length %}
+                    {% set target_data = week_targets[week|string] %}
+                    {% set is_locked = target_data.locked %}
+                    
+                    <div class="accordion-item week-accordion-item bg-transparent {% if is_locked %}opacity-60{% endif %}" {% if is_locked %}style="cursor: not-allowed;"{% endif %}>
+                        <h2 class="accordion-header" id="headingWeek{{ week }}">
+                            <button class="accordion-button week-accordion-btn bg-transparent {% if week != current_week %}collapsed{% endif %}" 
+                                    type="button" data-bs-toggle="collapse" data-bs-target="#collapseWeek{{ week }}" 
+                                    aria-expanded="{% if week == current_week %}true{% else %}false{% endif %}" aria-controls="collapseWeek{{ week }}"
+                                    onclick="onWeekHeaderClick(event, {{ week }})"
+                                    {% if is_locked %}style="pointer-events: auto; cursor: not-allowed;"{% endif %}>
+                                <div class="d-flex justify-content-between align-items-center w-100 pe-3">
+                                    <span>{{ week_titles[week] }}</span>
+                                    <span class="badge bg-secondary-custom text-secondary small px-2 py-1" style="font-size: 0.75rem;">
+                                        {{ week_completed }}/{{ week_total }}
+                                    </span>
+                                </div>
+                            </button>
+                        </h2>
+                        <div id="collapseWeek{{ week }}" class="accordion-collapse collapse {% if week == current_week %}show{% endif %}" 
+                             aria-labelledby="headingWeek{{ week }}" data-bs-parent="#weeksAccordion">
+                            <div class="accordion-body p-2 pt-1">
+                                <div class="list-group list-group-flush">
+                                    {% for day_plan in plans %}
+                                        {% if day_plan.week_number == week %}
+                                        <!-- Strip track prefix for navigation listing -->
+                                        {% set clean_topic = day_plan.topic.split(': ')[1] if ': ' in day_plan.topic else day_plan.topic %}
+                                        {% set is_day_active = day_plan.day_number == selected_day %}
+                                        {% set is_day_completed = day_plan.is_completed %}
+                                        {% set is_day_clickable = is_day_completed or is_day_active %}
+                                        
+                                        {% if is_day_clickable %}
+                                        <a href="/study-planner/class/{{ day_plan.day_number }}" 
+                                           class="list-group-item list-group-item-action study-day-link border-0 px-2.5 py-2 {% if is_day_active %}active-day{% endif %}"
+                                           style="font-size: 0.88rem;">
+                                            <div class="d-flex align-items-center overflow-hidden">
+                                                <i class="bi {% if is_day_completed %}bi-check-circle-fill text-success{% else %}bi-circle text-muted{% endif %} me-2 fs-6"></i>
+                                                <span class="text-truncate">Day {{ day_plan.day_number }}: {{ clean_topic }}</span>
+                                            </div>
+                                        </a>
+                                        {% else %}
+                                        <div class="list-group-item study-day-link border-0 px-2.5 py-2 text-muted"
+                                             style="font-size: 0.88rem; opacity: 0.5; cursor: not-allowed; pointer-events: none;">
+                                            <div class="d-flex align-items-center overflow-hidden">
+                                                <i class="bi bi-circle text-muted me-2 fs-6"></i>
+                                                <span class="text-truncate">Day {{ day_plan.day_number }}: {{ clean_topic }}</span>
+                                            </div>
+                                        </div>
+                                        {% endif %}
+                                        {% endif %}
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        
+        <!-- Topic Detail Column (Right) -->
+        <div class="col-lg-8">
+            <div class="detail-card p-4 p-md-5 h-100 d-flex flex-column justify-content-between">
+                {% if active_day_plan %}
+                <div>
+                    <!-- Section Header -->
+                    <div class="d-flex justify-content-between align-items-start mb-4 pb-3 border-bottom" style="border-color: var(--border-color) !important;">
+                        <div>
+                            {% set clean_topic = active_day_plan.topic.split(': ')[1] if ': ' in active_day_plan.topic else active_day_plan.topic %}
+                            <div class="d-flex align-items-center gap-2 mb-1">
+                                <span class="badge bg-primary-custom px-2.5 py-1 text-white">Week {{ active_day_plan.week_number }} Schedule</span>
+                                {% if active_day_plan.is_completed %}
+                                <span class="badge bg-success-subtle text-success border border-success border-opacity-20"><i class="bi bi-check-lg me-1"></i>Completed</span>
+                                {% else %}
+                                <span class="badge bg-info-subtle text-info border border-info border-opacity-20"><i class="bi bi-clock me-1"></i>In Progress</span>
+                                {% endif %}
+                            </div>
+                            <h2 class="fw-bold mb-2 text-primary-custom" style="font-size: 1.8rem; font-family: var(--font-heading);">
+                                Day {{ active_day_plan.day_number }}: {{ clean_topic }}
+                            </h2>
+                            <div class="text-secondary small mt-1">
+                                <i class="bi bi-calendar-event me-1 text-primary-custom"></i> <strong>Date:</strong> {{ active_day_plan.date.strftime('%A, %d %b %Y') }}
+                                <span class="mx-2 text-muted">|</span>
+                                <i class="bi bi-alarm-fill me-1 text-primary-custom"></i> <strong>Practice Block:</strong> {{ current_user.preferred_study_time or '09:00 AM - 11:00 AM' }}
+                            </div>
+                        </div>
+                        <div class="text-end d-none d-md-block">
+                            <span class="badge bg-info-subtle text-info px-3 py-2 fs-6 rounded-3">
+                                <i class="bi bi-hourglass-split me-1 animate-pulse"></i> {{ active_day_plan.hours_allocated }} hrs allocated
+                            </span>
+                        </div>
+                    </div>
+                    
+                    <!-- Overview & Objective -->
+                    <div class="mb-5">
+                        <h5 class="fw-bold mb-2.5 text-primary-custom"><i class="bi bi-compass me-1.5"></i>Overview &amp; Objective</h5>
+                        <p class="text-secondary mb-0 leading-relaxed" style="font-size: 1.02rem; line-height: 1.75;">
+                            {{ active_day_plan.description }}
+                        </p>
+                    </div>
+
+                    <!-- Tabs for Theoretical Classroom vs AI Prep Companion -->
+                    <ul class="nav nav-pills mb-4 gap-2 bg-light p-1.5 rounded-3 border" id="studyTabs" role="tablist" style="max-width: fit-content; background-color: var(--bg-tertiary) !important; border-color: var(--border-color) !important;">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active rounded-3 px-4 py-2.5 fw-semibold" id="lecture-tab" data-bs-toggle="tab" data-bs-target="#lecture-pane" type="button" role="tab" aria-controls="lecture-pane" aria-selected="true" style="font-size: 0.95rem;">
+                                <i class="bi bi-mortarboard-fill me-1.5"></i>Theoretical &amp; Audio Class
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link rounded-3 px-4 py-2.5 fw-semibold" id="ai-tab" data-bs-toggle="tab" data-bs-target="#ai-pane" type="button" role="tab" aria-controls="ai-pane" aria-selected="false" style="font-size: 0.95rem;">
+                                <i class="bi bi-cpu-fill me-1.5"></i>AI Prep Companion
+                            </button>
+                        </li>
+                    </ul>
+
+                    <div class="tab-content" id="studyTabsContent">
+                        <!-- Tab 1: Theoretical & Audio Class -->
+                        <div class="tab-pane fade show active" id="lecture-pane" role="tabpanel" aria-labelledby="lecture-tab" tabindex="0">
+                            <!-- Theoretical Class Explanation -->
+                            <div class="mb-4">
+                                <h5 class="fw-bold mb-3 text-primary-custom d-flex align-items-center gap-2">
+                                    <i class="bi bi-file-text-fill"></i> Theoretical Class Lecture
+                                </h5>
+                                <div id="theory-class-text" class="p-4 border rounded-4 bg-white shadow-sm leading-relaxed text-secondary" style="font-size: 1.02rem; line-height: 1.75; border-left: 4px solid var(--accent-color) !important;">
+                                    <!-- Populated dynamically via JavaScript -->
+                                </div>
+                            </div>
+                            
+                            <!-- Audio Class Player Controller -->
+                            <div class="custom-card p-4 border border-info border-opacity-30 bg-info bg-opacity-5 mb-5 rounded-4 position-relative overflow-hidden" style="background: linear-gradient(135deg, rgba(6, 182, 212, 0.05) 0%, rgba(6, 182, 212, 0.01) 100%);">
+                                <div class="row align-items-center g-3 position-relative" style="z-index: 1;">
+                                    <div class="col-md-7">
+                                        <div class="d-flex align-items-center gap-2 mb-2">
+                                            <span class="badge bg-info text-white px-2.5 py-1.5 rounded-pill"><i class="bi bi-volume-up-fill me-1"></i> Synthesized Audio</span>
+                                            <h5 class="fw-bold mb-0 text-info">Audio Class Lecture</h5>
+                                        </div>
+                                        <p class="text-secondary small mb-0">Listen to the virtual EdTech instructor explain this day's theoretical class concepts in detail.</p>
+                                    </div>
+                                    <div class="col-md-5 text-md-end">
+                                        <div class="d-inline-flex align-items-center gap-2">
+                                            <!-- Speed Controller -->
+                                            <select id="audio-speed" class="form-select form-select-sm border-2 rounded-3 text-secondary" style="width: auto; height: 38px; border-color: var(--border-color);">
+                                                <option value="1">1.0x Speed</option>
+                                                <option value="1.2" selected>1.2x Speed</option>
+                                                <option value="1.4">1.4x Speed</option>
+                                            </select>
+                                            <!-- Audio Play Action -->
+                                            <button type="button" id="btn-audio-play" class="btn btn-info text-white px-4 py-2 rounded-3 d-flex align-items-center gap-1.5" onclick="toggleAudioClass()" style="height: 38px; font-weight: 500;">
+                                                <i class="bi bi-play-fill"></i>Listen Class
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                                <!-- Bouncing Audio Waveform -->
+                                <div id="audio-waveform" class="d-none mt-3 justify-content-center align-items-center gap-2 py-2">
+                                    <span style="display:inline-block; width:4px; height:12px; background-color:var(--info); border-radius:2px; animation: waveBounce 1s infinite 0.1s;"></span>
+                                    <span style="display:inline-block; width:4px; height:22px; background-color:var(--info); border-radius:2px; animation: waveBounce 1s infinite 0.2s;"></span>
+                                    <span style="display:inline-block; width:4px; height:32px; background-color:var(--info); border-radius:2px; animation: waveBounce 1s infinite 0.3s;"></span>
+                                    <span style="display:inline-block; width:4px; height:18px; background-color:var(--info); border-radius:2px; animation: waveBounce 1s infinite 0.4s;"></span>
+                                    <span style="display:inline-block; width:4px; height:28px; background-color:var(--info); border-radius:2px; animation: waveBounce 1s infinite 0.5s;"></span>
+                                    <span style="display:inline-block; width:4px; height:12px; background-color:var(--info); border-radius:2px; animation: waveBounce 1s infinite 0.6s;"></span>
+                                </div>
+                            </div>
+                            
+                            <!-- Video Reference Links (Google / Youtube) -->
+                            <div class="mb-5">
+                                <h5 class="fw-bold mb-3.5 text-primary-custom d-flex align-items-center gap-2">
+                                    <i class="bi bi-play-btn-fill"></i> External Video References
+                                </h5>
+                                <div class="row g-4">
+                                    <!-- Video Card 1: Error Makes Clear -->
+                                    <div class="col-md-6">
+                                        <div class="video-lecture-card h-100">
+                                            <div class="bg-dark d-flex align-items-center justify-content-center position-relative" style="height: 160px; background: linear-gradient(45deg, #1e1b4b 0%, #030712 100%);">
+                                                <i class="bi bi-youtube text-danger opacity-90" style="font-size: 3.5rem;"></i>
+                                                <div class="position-absolute bottom-0 start-0 w-100 p-2 bg-gradient text-white text-opacity-90 small" style="background: linear-gradient(0deg, rgba(0,0,0,0.85) 0%, transparent 100%);">
+                                                    Error Makes Clear Channel
+                                                </div>
+                                            </div>
+                                            <div class="p-3.5">
+                                                <h6 class="fw-bold text-primary-custom mb-1.5 text-truncate" id="emc-video-title">Error Makes Clear video</h6>
+                                                <p class="text-secondary small mb-3">Watch this concept explained beautifully in detail by Error Makes Clear on YouTube.</p>
+                                                <a id="emc-video-link" href="#" target="_blank" class="btn btn-outline-primary-custom btn-sm w-100 rounded-3">
+                                                    <i class="bi bi-box-arrow-up-right me-1.5"></i>Launch video lecture
+                                                </a>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <!-- Video Card 2: Other Reference -->
+                                    <div class="col-md-6">
+                                        <div class="video-lecture-card h-100">
+                                            <div class="bg-dark d-flex align-items-center justify-content-center position-relative" style="height: 160px; background: linear-gradient(45deg, #0f172a 0%, #020617 100%);">
+                                                <i class="bi bi-play-circle text-info opacity-90" style="font-size: 3.5rem;"></i>
+                                                <div class="position-absolute bottom-0 start-0 w-100 p-2 bg-gradient text-white text-opacity-90 small" style="background: linear-gradient(0deg, rgba(0,0,0,0.85) 0%, transparent 100%);">
+                                                    Deep-Dive Tutorial Reference
+                                                </div>
+                                            </div>
+                                            <div class="p-3.5">
+                                                <h6 class="fw-bold text-primary-custom mb-1.5 text-truncate" id="ref-video-title">Deep-Dive Video Tutorial</h6>
+                                                <p class="text-secondary small mb-3">Additional curated Python/Full-Stack reference guide for this day's curriculum.</p>
+                                                <a id="ref-video-link" href="#" target="_blank" class="btn btn-outline-primary-custom btn-sm w-100 rounded-3">
+                                                    <i class="bi bi-box-arrow-up-right me-1.5"></i>Launch reference video
+                                                </a>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Tab 2: AI Prep Companion -->
+                        <div class="tab-pane fade" id="ai-pane" role="tabpanel" aria-labelledby="ai-tab" tabindex="0">
+                            <!-- AI Prep Companion -->
+                            <div class="ai-companion-card p-4 shadow-sm">
+                                <div class="ai-interactive-panel">
+                                    <div class="d-flex align-items-center gap-2 mb-3">
+                                        <span class="badge bg-primary-custom px-3 py-1.5 rounded-pill pulse-ai-badge"><i class="bi bi-stars me-1 text-white"></i> AI PREP ASSISTANT</span>
+                                        <h5 class="fw-bold mb-0 text-primary-custom">Interview Companion</h5>
+                                    </div>
+                                    
+                                    <div class="mb-4">
+                                        <h6 class="fw-semibold text-primary-custom mb-2"><i class="bi bi-book-half me-1"></i>Core Technical Concepts</h6>
+                                        <div id="ai-concept-box" class="p-3 border rounded-3 bg-white bg-opacity-70 text-secondary mb-3 shadow-sm" style="font-size: 0.95rem; line-height: 1.65;">
+                                            Loading AI concept breakdown...
+                                        </div>
+                                        
+                                        <h6 class="fw-semibold text-primary-custom mb-2"><i class="bi bi-chat-quote me-1"></i>Common Interview Questions</h6>
+                                        <ul id="ai-questions-box" class="list-unstyled ps-0 text-secondary mb-0" style="font-size: 0.93rem; line-height: 1.7;">
+                                            <!-- Filled dynamically by JS -->
+                                        </ul>
+                                    </div>
+                                    
+                                    <div class="border-top pt-4" style="border-color: rgba(var(--accent-rgb), 0.2) !important;">
+                                        <h6 class="fw-bold text-primary-custom mb-2"><i class="bi bi-shield-check me-1"></i>Personalized AI Interview Sandbox</h6>
+                                        <p id="ai-challenge-box" class="text-secondary small mb-3">Loading assessment prompt...</p>
+                                        
+                                        <div class="mb-3">
+                                            <textarea id="sandbox-response" class="form-control font-monospace border-2" rows="4" style="font-size: 0.9rem; border-color: var(--border-color);" placeholder="Describe your technical explanation here to simulate a technical screen..."></textarea>
+                                        </div>
+                                        
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <button type="button" id="btn-evaluate" class="btn btn-primary-custom" onclick="evaluateAnswer()"><i class="bi bi-patch-check-fill me-1"></i>Evaluate Answer</button>
+                                            <small id="eval-status" class="text-secondary"></small>
+                                        </div>
+                                        
+                                        <!-- Evaluation Result Container -->
+                                        <div id="evaluation-result" class="mt-4 d-none">
+                                            <div class="p-3 border rounded-3 bg-white bg-opacity-95 shadow-sm">
+                                                <div class="d-flex justify-content-between align-items-center mb-2 pb-2 border-bottom">
+                                                    <span id="eval-header-title" class="fw-bold"><i class="bi bi-stars text-primary-custom me-1"></i>AI Assessment Feedback</span>
+                                                    <span id="eval-score-badge" class="badge fs-6 px-3 py-1.5 rounded-pill">Score: --</span>
+                                                </div>
+                                                <div id="eval-feedback" class="text-secondary small leading-relaxed" style="line-height: 1.65;">
+                                                    <!-- AI Evaluated Feedback -->
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Curated Learning Resources (Text Documentation) -->
+                    <div class="mt-5">
+                        <h5 class="fw-bold mb-3 text-primary-custom d-flex align-items-center gap-2">
+                            <i class="bi bi-journal-bookmark"></i> Curated Learning Resources
+                        </h5>
+                        <div class="row g-3">
+                            {% for res in active_day_plan.resources_list %}
+                            <div class="col-md-6">
+                                <div class="p-3 border rounded-3 h-100 d-flex justify-content-between align-items-center resource-card">
+                                    <div>
+                                        <h6 class="mb-1 fw-bold text-truncate" style="max-width: 200px;">{{ res.name }}</h6>
+                                        <small class="text-secondary text-opacity-80">Documentation &amp; Walkthrough</small>
+                                    </div>
+                                    <a href="{{ res.link }}" target="_blank" class="btn btn-outline-primary-custom btn-sm rounded-circle d-flex align-items-center justify-content-center" style="width: 32px; height: 32px;" data-bs-toggle="tooltip" title="Open Link">
+                                        <i class="bi bi-box-arrow-up-right"></i>
+                                    </a>
+                                </div>
+                            </div>
+                            {% else %}
+                            <div class="col-12">
+                                <p class="text-muted">No external resources attached to this day.</p>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Complete Button Frame -->
+                <div class="mt-5 pt-4 border-top" style="border-color: var(--border-color) !important;">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <span class="text-secondary small d-block">Completion Tracker</span>
+                            <h6 class="fw-bold mb-0">
+                                {% if active_day_plan.is_completed %}
+                                <span class="text-success"><i class="bi bi-check-circle-fill me-1"></i>Completed Schedule</span>
+                                {% else %}
+                                <span class="text-info"><i class="bi bi-hourglass-top me-1 animate-spin"></i>Pending Schedule</span>
+                                {% endif %}
+                            </h6>
+                        </div>
+                        <div>
+                            <form action="{{ url_for('toggle_study_day', day_id=active_day_plan.id) }}" method="POST">
+                                {% if active_day_plan.is_completed %}
+                                <button type="submit" class="btn btn-secondary-custom px-4 py-2.5">
+                                    <i class="bi bi-x-circle me-2"></i>Reset Progress
+                                </button>
+                                {% else %}
+                                <button type="submit" class="btn btn-success px-4 py-2.5 text-white" style="background-color: var(--success); border: none;">
+                                    <i class="bi bi-check-lg me-2"></i>Mark Day as Complete
+                                </button>
+                                {% endif %}
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                {% else %}
+                <div class="text-center py-5">
+                    <i class="bi bi-journal-text text-muted" style="font-size: 4rem;"></i>
+                    <h4 class="mt-4">Select a study day from the aside panel to view details</h4>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if active_day_plan %}
+<script>
+    // Hardcoded high-quality AI Interview prep questions and concepts mapping for Week 1
+    const week1AiData = {
+        1: {
+            concept: "In Python, variables are dynamically-typed labels referencing values in memory. Crucially, types are either **immutable** (int, float, complex, string, tuple) or **mutable** (list, dict, set). Standard names follow PEP 8 (snake_case). Dynamically typed means type binding occurs at runtime, not compile time.",
+            questions: [
+                "Explain mutability vs. immutability in Python.",
+                "What is variable interning and does Python optimize memory references?"
+            ],
+            challenge: "Write a short answer: Explain the difference between mutable and immutable data types in Python. Why does it matter when you pass variables as arguments to a function?",
+            keywords: ["mutable", "immutable", "reference", "memory", "list", "tuple", "modify", "change", "address"]
+        },
+        2: {
+            concept: "Operators implement arithmetic, boolean, or identity evaluation. **`==`** compares *values* for equality, while **`is`** checks if two identifiers point to the *same object in memory*. Python caches small integers (-5 to 256) through integer interning, which causes unexpected `is` evaluation.",
+            questions: [
+                "Explain the exact difference between `==` and `is`.",
+                "How does short-circuit evaluation work with logical `and` and `or`?"
+            ],
+            challenge: "Write a short answer: When should you use `==` versus `is`? Explain an edge case where `is` might return True for two variables of equal value but False for others.",
+            keywords: ["is", "==", "value", "identity", "reference", "memory", "intern", "interning", "address"]
+        },
+        3: {
+            concept: "Conditionals check truthy vs falsy properties. In Python, empty collections `[]`, `{}`, `()`, `''`, `0`, `0.0`, `None`, and `False` are evaluated as **falsy**. Everything else is **truthy**. Python 3.10 introduced `match-case` structural pattern matching which matches structures and extraction rules directly.",
+            questions: [
+                "What are truthy and falsy values in Python?",
+                "How does structural pattern matching in Python 3.10 compare to standard if-elif cascades?"
+            ],
+            challenge: "Write a short answer: List three different values in Python that evaluate to Falsy. Explain how checking variables directly using truthy/falsy properties makes code cleaner than checking explicit lengths or types.",
+            keywords: ["falsy", "truthy", "empty", "none", "zero", "cascade", "clean", "condition"]
+        },
+        4: {
+            concept: "Loops iterate over iterables. The `else` clause in loops executes *only if the loop terminates normally* without hitting a `break` statement. This is a common pattern for search routines. `pass` acts as a syntax no-op block, `continue` skips to the next cycle, and `break` exits the loop.",
+            questions: [
+                "What is the function of the loop `else` block in Python?",
+                "Explain how range() differs in Python 3.x vs Python 2.x (lazy generators)."
+            ],
+            challenge: "Write a short answer: Explain how the loop `else` block works in Python. Give a scenarios where appending `else` to a loop makes code cleaner than using flag variables.",
+            keywords: ["else", "break", "loop", "normal", "termination", "search", "flag", "clean"]
+        },
+        5: {
+            concept: "Scope is resolved using the **LEGB rule** (Local, Enclosing, Global, Built-in). Functions are first-class citizens. `*args` unpacks additional positional variables as a **tuple**, and `**kwargs` unpacks keyword parameters as a **dictionary**. Use `global` or `nonlocal` keywords to write to outer namespaces.",
+            questions: [
+                "Explain the LEGB rule for scoping resolution.",
+                "How do `*args` and `**kwargs` support flexible function signatures?"
+            ],
+            challenge: "Write a short answer: Explain the LEGB rule for variable scoping in Python. How do you modify a variable defined in the global namespace from inside a local function?",
+            keywords: ["legb", "scope", "local", "enclosing", "global", "built-in", "resolution", "args", "kwargs"]
+        },
+        6: {
+            concept: "Strings are immutable sequences of Unicode characters. Concatenation using `+` in loops creates a copy of the string every step, running in O(n^2) time. Using `'.join(list)'` pre-allocates memory and runs in O(n) time. F-strings evaluate expressions at runtime and are optimized for speed.",
+            questions: [
+                "Why is string concatenation inside a loop using `+` considered an anti-pattern?",
+                "How do f-strings achieve higher performance than old % or .format() conventions?"
+            ],
+            challenge: "Write a short answer: Why are Python strings immutable, and why is `join()` significantly more memory-efficient than `+` string concatenation in a loop?",
+            keywords: ["immutable", "copy", "join", "concatenation", "memory", "performance", "speed", "quadratic"]
+        },
+        7: {
+            concept: "**Lists** are mutable dynamic arrays (amortized O(1) appends, O(n) insert/deletes). **Tuples** are immutable structures, occupy less memory, and are hashable (usable as dictionary keys). **Dictionaries** are hash tables (O(1) lookups and insertions on average). Keys must be immutable and hashable.",
+            questions: [
+                "What is the difference between a list and a tuple in terms of memory and hashability?",
+                "How does Python handle hash collisions inside dictionaries?"
+            ],
+            challenge: "Write a short answer: Why can a Tuple be used as a dictionary key, but a List cannot? Compare the time complexity of lookup in a list vs. a dictionary.",
+            keywords: ["list", "tuple", "dict", "dictionary", "hash", "key", "immutable", "mutable", "complexity", "lookup"]
+        }
+    };
+
+    // Theoretical and Audio class lecture content with video references for Week 1
+    const week1ClassData = {
+        1: {
+            theory: "<strong>Variables and Data Types</strong> form the foundation of any programming language, but Python's implementation is unique. In Python, variables are dynamically bound labels referencing values in memory. When you assign <code>x = 5</code>, Python creates an integer object <code>5</code> (with type, value, and reference count) and binds the name <code>x</code> to it. <br><br><strong>Mutability vs Immutability:</strong> Immutable objects (like integers, floats, strings, and tuples) cannot be altered in-place. If you modify them, Python creates a new object in memory. Mutable objects (like lists, dictionaries, and sets) can be altered in-place without changing their memory address. This is critical for function parameters: passing mutable types can result in side-effects, as modifications persist outside the function scope.",
+            audioText: "Welcome to Day 1 Audio Class on Variables and Data Types. In Python, variables are not container boxes that hold data. Instead, they are dynamic labels or references that point to objects in memory. For example, when you declare x equals 5, Python creates an integer object with value 5, and points x to it. Data types are categorized into mutable and immutable. Mutable objects like lists can be modified in place. Immutable objects like strings or numbers cannot be modified. If you try to change them, Python creates a brand new object in memory. Understanding this distinction is key to passing arguments to functions and avoiding bugs.",
+            emcTitle: "Error Makes Clear - Python Variables & Dynamic Reference Explained",
+            emcLink: "https://www.youtube.com/watch?v=m67-b570oxY",
+            refTitle: "Corey Schafer - Python Tutorial: Variables & Immutable Memory Models",
+            refLink: "https://www.youtube.com/watch?v=Z1Yd7upQsXY"
+        },
+        2: {
+            theory: "<strong>Operators and Expressions</strong> permit arithmetic, logical, and relational evaluations.<br><br><strong>Key Operations:</strong> Arithmetic includes standard mathematical symbols (with double slash <code>//</code> for integer division and double asterisk <code>**</code> for exponentiation). Comparison operators return boolean values. <br><br><strong>Identity check (<code>is</code>) vs Equality (<code>==</code>):</strong> The identity operator <code>is</code> compares whether two variables point to the exact same memory address (e.g. <code>id(a) == id(b)</code>). The equality operator <code>==</code> compares whether the values of the objects are equal. Python performs <strong>integer interning</strong> for numbers between -5 and 256, reusing their references to save memory, which causes <code>is</code> to evaluate to True for these values but False for larger integers.",
+            audioText: "Welcome to Day 2 Audio Class on Operators and Expressions. Operators are symbols that execute operations. Arithmetic operators include floor division and exponentiation. Logical operators perform short-circuiting. For example, in an 'and' expression, if the first operand is false, the second is never evaluated. Identity check using 'is' verifies if two variables point to the same memory reference, which is different from '==', which checks value equality. Python caches small integers between -5 and 256, which are interned in memory.",
+            emcTitle: "Error Makes Clear - Complete Operators Guide & Memory Interning",
+            emcLink: "https://www.youtube.com/watch?v=v5MR5JnKcZI",
+            refTitle: "Programming with Mosh - Python Operators & Logical Expressions tutorial",
+            refLink: "https://www.youtube.com/watch?v=525jssG20Z0"
+        },
+        3: {
+            theory: "<strong>Conditional Logic</strong> handles branching execution routes. Evaluation depends on truthy and falsy values.<br><br><strong>Truthy/Falsy Rules:</strong> In Python, empty collections (empty list <code>[]</code>, empty dict <code>{}</code>, empty tuple <code>()</code>, empty string <code>''</code>), numeric zero (<code>0</code>, <code>0.0</code>), <code>None</code>, and <code>False</code> are evaluated as <strong>falsy</strong>. All other values evaluate to <strong>truthy</strong>. <br><br><strong>Pattern Matching:</strong> Python 3.10+ introduced structural pattern matching via <code>match-case</code>, allowing matching of datatypes, dictionary keys, and sequence formats directly with cleaner syntax than long <code>if-elif-else</code> cascades.",
+            audioText: "Welcome to Day 3 Audio Class on Conditional Logic. Conditionals allow code to make decisions. In Python, we use if, elif, and else. Python relies on truthy and falsy values. Instead of checking if a list length is greater than zero, you can check the list directly. An empty list is falsy, while a populated list is truthy. Python 3.10 also introduced structural pattern matching using match-case, which acts as a powerful switch statement.",
+            emcTitle: "Error Makes Clear - Python Falsy Evaluation & Match-Case syntax",
+            emcLink: "https://www.youtube.com/watch?v=fZT1v_VpG1M",
+            refTitle: "Corey Schafer - Python Tutorial: Conditionals, Booleans, and Pattern Matching",
+            refLink: "https://www.youtube.com/watch?v=DZwmZ8yC7oU"
+        },
+        4: {
+            theory: "<strong>Loops and Control Flow</strong> permit repetitious operations.<br><br><strong>Loop Formats:</strong> <code>for</code> loops iterate over sequences or ranges, while <code>while</code> loops execute until a condition fails.<br><br><strong>Loop Else Clause:</strong> Python supports an <code>else</code> block in loops, which executes *only if the loop terminates normally* without encountering a <code>break</code> statement. If a <code>break</code> is triggered, the <code>else</code> block is skipped. This simplifies search operations, eliminating the need for flag variables. <code>continue</code> skips to the next cycle, and <code>pass</code> serves as a placeholder.",
+            audioText: "Welcome to Day 4 Audio Class on Loops and Control Flow. Loops let us repeat blocks of code. We use for loops for collections and while loops for condition-based cycles. Control statements like break let us exit early, and continue lets us skip the rest of the current iteration. An interesting Python feature is the loop else block. This block runs only if the loop completed normally without encountering a break statement. This is highly useful for search algorithms.",
+            emcTitle: "Error Makes Clear - Python For/While Loops & Loop Else Mechanics",
+            emcLink: "https://www.youtube.com/watch?v=D0D_W7I_7vE",
+            refTitle: "Corey Schafer - Loops and Iterations: For/While, break, and continue tutorial",
+            refLink: "https://www.youtube.com/watch?v=6iF8Xb7Z3kQ"
+        },
+        5: {
+            theory: "<strong>Functions and Variable Scope</strong> isolate reusable logic.<br><br><strong>Variable Scoping:</strong> Scopes are resolved following the <strong>LEGB rule</strong>: Local (inside the function), Enclosing (nested functions), Global (module level), and Built-in (built-in functions). <br><br><strong>Unpacking parameters:</strong> Functions support variable length parameter bindings. <code>*args</code> collects arbitrary positional arguments into a <strong>tuple</strong>. <code>**kwargs</code> collects additional keyword parameters into a <strong>dictionary</strong>. Declaring global variables inside functions requires the <code>global</code> keyword.",
+            audioText: "Welcome to Day 5 Audio Class on Functions and Variable Scope. Functions are the building blocks of clean code. Python uses the LEGB rule to resolve variable scopes, checking Local, then Enclosing, then Global, and finally Built-in namespaces. Arguments can be positional or keyword-based. We use asterisks args to collect extra positional arguments as a tuple, and double asterisks kwargs to collect keyword arguments as a dictionary. To modify global variables, use the global keyword.",
+            emcTitle: "Error Makes Clear - Scoping Rules (LEGB) & Args/Kwargs Unpacking",
+            emcLink: "https://www.youtube.com/watch?v=8OOhPszrJ30",
+            refTitle: "Corey Schafer - Python Tutorial: Variable Scopes, global keyword, and closures",
+            refLink: "https://www.youtube.com/watch?v=9Os0o3wzS_I"
+        },
+        6: {
+            theory: "<strong>String Manipulations</strong> cover slicing, parsing, and formatting.<br><br><strong>Slicing & Formatting:</strong> Strings are immutable sequences of characters. Slicing syntax is <code>[start:stop:step]</code>. F-strings (e.g. <code>f'Hello {name}'</code>) evaluate variables at runtime and execute faster because Python optimizes them directly into byte code operations.<br><br><strong>Concatenation Performance:</strong> Concatenating strings in a loop using <code>+</code> creates copies of strings at each step, running in quadratic $O(n^2)$ time. Using <code>''.join(list)</code> pre-allocates memory and runs in efficient $O(n)$ time, making it significantly more memory-efficient.",
+            audioText: "Welcome to Day 6 Audio Class on String Manipulations. Strings are immutable, meaning they cannot be modified in place. When concatenating strings inside a loop using the plus sign, Python is forced to create a new string copy every step, which is highly inefficient. Instead, use the join method, which pre-allocates memory and runs in O(n) time. We also use slicing and f-strings for efficient and readable string formatting.",
+            emcTitle: "Error Makes Clear - String Operations & Memory Concatenation Pitfalls",
+            emcLink: "https://www.youtube.com/watch?v=k9T9I8a_6mI",
+            refTitle: "Programming with Mosh - Python Strings: Slicing, f-strings, and helper methods",
+            refLink: "https://www.youtube.com/watch?v=k9T9I8a_6mI"
+        },
+        7: {
+            theory: "<strong>Lists, Tuples, and Dictionaries</strong> are core built-in data collections.<br><br><strong>Lists:</strong> Mutable sequences stored as dynamic arrays. Appending is amortized $O(1)$, but searching is $O(n)$ by value.<br><br><strong>Tuples:</strong> Immutable sequences that consume less memory. Because they cannot change, they are hashable and can serve as dictionary keys.<br><br><strong>Dictionaries:</strong> Highly-optimized hash tables mapping unique keys to values. Average lookups, insertions, and deletions run in constant $O(1)$ time. Keys must be immutable (hashable). Python resolves collisions via open addressing.",
+            audioText: "Welcome to Day 7 Audio Class on Lists, Tuples, and Dictionaries. These are Python's core collections. Lists are mutable and act as dynamic arrays. Tuples are immutable, consume less memory, and are hashable, which means they can be dictionary keys. Dictionaries are highly optimized hash tables that map keys to values, achieving constant-time complexity for lookups, insertions, and deletions on average.",
+            emcTitle: "Error Makes Clear - Collection Types, List growth & Hashing logic",
+            emcLink: "https://www.youtube.com/watch?v=w7MId_X1pEw",
+            refTitle: "Corey Schafer - Python Tutorial: Lists, Tuples, and Dictionaries deep-dive",
+            refLink: "https://www.youtube.com/watch?v=daefaLgNkw0"
+        }
+    };
+
+    const activeDay = {{ active_day_plan.day_number }};
+    const activeTopic = "{{ active_day_plan.topic|safe }}";
+    const activeDesc = "{{ active_day_plan.description|safe }}";
+    const currentWeek = {{ current_week }};
+    const weekTargets = {{ week_targets|tojson }};
+
+     function onWeekHeaderClick(event, weekNum) {
+        const target = weekTargets[weekNum.toString()];
+        if (!target) return;
+        
+        if (target.locked) {
+            // Prevent expanding/collapsing the accordion
+            event.preventDefault();
+            event.stopPropagation();
+            
+            let message = "This week is currently locked.";
+            if (target.reason === "previous_weeks_incomplete") {
+                message = "Please complete all classes in the previous weeks before starting this week.";
+            } else if (target.reason === "daily_limit_reached") {
+                message = "Daily limit reached! You can only complete one class per day. Please come back tomorrow to start this week.";
+            }
+            window.showToast("Roadmap Lock", message, "primary");
+            return;
+        }
+        
+        // If it's a different week, or we're not on the target day of the current week, redirect
+        if (weekNum !== currentWeek || activeDay !== target.day) {
+            event.preventDefault();
+            event.stopPropagation();
+            window.location.href = "/study-planner/class/" + target.day;
+        }
+    }
+
+    let speechUtterance = null;
+    let isSpeaking = false;
+
+    document.addEventListener('DOMContentLoaded', () => {
+        setupAiPrepCompanion();
+        setupClassroomLecture();
+    });
+
+    function setupClassroomLecture() {
+        const theoryBox = document.getElementById('theory-class-text');
+        const emcTitle = document.getElementById('emc-video-title');
+        const emcLink = document.getElementById('emc-video-link');
+        const refTitle = document.getElementById('ref-video-title');
+        const refLink = document.getElementById('ref-video-link');
+        
+        let classData = week1ClassData[activeDay];
+        
+        if (!classData) {
+            // Fallback generation for Day 8-30
+            const cleanTopic = activeTopic.includes(': ') ? activeTopic.split(': ')[1] : activeTopic;
+            classData = {
+                theory: `<strong>Theoretical Class: ${cleanTopic}</strong><br><br>${activeDesc}<br><br>When preparing this topic for interviews, keep the following architectural points in mind: <ol><li>Understand the underlying data models and how database constraints, server structures, or standard frameworks manage resources.</li><li>Always analyze performance trade-offs (e.g. read versus write speed, computational complexity, storage footprint).</li><li>Consider real-world failure states and how to write robust, testable logic to handle them.</li></ol>`,
+                audioText: `Welcome to Day ${activeDay} Audio Class on ${cleanTopic}. The core objective of this lesson is to master the technical concepts surrounding this topic. Make sure you understand the design patterns, architectural trade-offs, and best practices. Interviewers will often ask you to explain how you would design, optimize, or troubleshoot code that integrates this component.`,
+                emcTitle: `Error Makes Clear - ${cleanTopic} Full-Stack Guide & Interview Questions`,
+                emcLink: "https://www.youtube.com/results?search_query=Error+Makes+Clear+" + encodeURIComponent(cleanTopic),
+                refTitle: `YouTube Reference - ${cleanTopic} Deep-Dive Tutorial & Best Practices`,
+                refLink: "https://www.youtube.com/results?search_query=Python+" + encodeURIComponent(cleanTopic)
+            };
+        }
+        
+        // Store current class data globally
+        window.currentDayClassData = classData;
+        
+        // Stop any speech when switching days
+        if (window.speechSynthesis) {
+            window.speechSynthesis.cancel();
+        }
+        isSpeaking = false;
+        const playBtn = document.getElementById('btn-audio-play');
+        if (playBtn) {
+            playBtn.innerHTML = '<i class="bi bi-play-fill me-1"></i>Listen Class';
+            playBtn.className = 'btn btn-info text-white px-4 py-2 rounded-3 d-flex align-items-center gap-1.5';
+        }
+        const waveform = document.getElementById('audio-waveform');
+        if (waveform) {
+            waveform.classList.add('d-none');
+            waveform.classList.remove('d-flex');
+        }
+        
+        // Inject content
+        theoryBox.innerHTML = classData.theory;
+        emcTitle.innerText = classData.emcTitle;
+        emcLink.href = classData.emcLink;
+        refTitle.innerText = classData.refTitle;
+        refLink.href = classData.refLink;
+    }
+
+    function toggleAudioClass() {
+        if (!window.speechSynthesis) {
+            alert("Your browser does not support Speech Synthesis. Please use a modern desktop browser.");
+            return;
+        }
+        
+        const playBtn = document.getElementById('btn-audio-play');
+        const waveform = document.getElementById('audio-waveform');
+        
+        if (isSpeaking) {
+            window.speechSynthesis.cancel();
+            isSpeaking = false;
+            playBtn.innerHTML = '<i class="bi bi-play-fill"></i>Listen Class';
+            playBtn.className = 'btn btn-info text-white px-4 py-2 rounded-3 d-flex align-items-center gap-1.5';
+            waveform.classList.add('d-none');
+            waveform.classList.remove('d-flex');
+        } else {
+            const textToSpeak = window.currentDayClassData.audioText;
+            if (!textToSpeak) return;
+            
+            window.speechSynthesis.cancel();
+            
+            speechUtterance = new SpeechSynthesisUtterance(textToSpeak);
+            
+            const speedSelect = document.getElementById('audio-speed');
+            speechUtterance.rate = parseFloat(speedSelect.value) || 1.2;
+            if (typeof window.setFemaleVoice === 'function') {
+                window.setFemaleVoice(speechUtterance);
+            }
+            
+            speechUtterance.onend = () => {
+                isSpeaking = false;
+                playBtn.innerHTML = '<i class="bi bi-play-fill"></i>Listen Class';
+                playBtn.className = 'btn btn-info text-white px-4 py-2 rounded-3 d-flex align-items-center gap-1.5';
+                waveform.classList.add('d-none');
+                waveform.classList.remove('d-flex');
+            };
+            
+            speechUtterance.onerror = (e) => {
+                console.error("SpeechSynthesis error:", e);
+                isSpeaking = false;
+                playBtn.innerHTML = '<i class="bi bi-play-fill"></i>Listen Class';
+                playBtn.className = 'btn btn-info text-white px-4 py-2 rounded-3 d-flex align-items-center gap-1.5';
+                waveform.classList.add('d-none');
+                waveform.classList.remove('d-flex');
+            };
+            
+            isSpeaking = true;
+            playBtn.innerHTML = '<i class="bi bi-stop-fill"></i>Stop Lesson';
+            playBtn.className = 'btn btn-danger px-4 py-2 rounded-3 d-flex align-items-center gap-1.5';
+            waveform.classList.remove('d-none');
+            waveform.classList.add('d-flex');
+            
+            window.speechSynthesis.speak(speechUtterance);
+        }
+    }
+
+    function setupAiPrepCompanion() {
+        const conceptBox = document.getElementById('ai-concept-box');
+        const questionsBox = document.getElementById('ai-questions-box');
+        const challengeBox = document.getElementById('ai-challenge-box');
+        
+        let dayData = week1AiData[activeDay];
+        
+        if (!dayData) {
+            // Generate fallback data dynamically for Day 8-30
+            const cleanTopic = activeTopic.includes(': ') ? activeTopic.split(': ')[1] : activeTopic;
+            const keywordsList = cleanTopic.toLowerCase().replace(/[^a-z0-9\s]/g, '').split(/\s+/).filter(w => w.length > 2);
+            
+            keywordsList.push("performance", "complexity", "optimize", "design", "trade-off");
+            
+            dayData = {
+                concept: `For **${cleanTopic}**, the core technical interview focus is to understand how this topic applies to building stable application components. Interviewers will examine your familiarity with scalability, resource management, performance bottlenecks, and framework conventions relative to this category.`,
+                questions: [
+                    `How do you optimize and scale workflows involving ${cleanTopic}?`,
+                    `What are the security, memory, or design trade-offs associated with ${cleanTopic}?`
+                ],
+                challenge: `Write a short answer: Explain the key design principles behind ${cleanTopic}. Detail how you would implement this in a full-stack project, and describe any performance bottlenecks or testing strategies you would apply.`,
+                keywords: keywordsList
+            };
+        }
+        
+        window.currentDayData = dayData;
+        conceptBox.innerHTML = dayData.concept;
+        
+        questionsBox.innerHTML = '';
+        dayData.questions.forEach((q, idx) => {
+            const li = document.createElement('li');
+            li.className = 'mb-2 d-flex align-items-start';
+            li.innerHTML = `<i class="bi bi-question-circle-fill text-primary-custom me-2 mt-1" style="font-size: 0.9rem;"></i> <span>${q}</span>`;
+            questionsBox.appendChild(li);
+        });
+        
+        challengeBox.innerHTML = `<strong>Challenge:</strong> ${dayData.challenge}`;
+    }
+
+    function evaluateAnswer() {
+        const responseText = document.getElementById('sandbox-response').value.trim();
+        const evalResultDiv = document.getElementById('evaluation-result');
+        const scoreBadge = document.getElementById('eval-score-badge');
+        const feedbackDiv = document.getElementById('eval-feedback');
+        const evalStatus = document.getElementById('eval-status');
+        
+        if (responseText.length < 30) {
+            evalStatus.innerHTML = "<span class='text-danger'>Explanation is too short. Please write at least 30 characters.</span>";
+            return;
+        }
+        
+        evalStatus.innerHTML = "<span class='text-info'><i class='bi bi-hourglass-split animate-spin me-1'></i> AI grading answer...</span>";
+        
+        setTimeout(() => {
+            const dayData = window.currentDayData;
+            const userTextLower = responseText.toLowerCase();
+            
+            const matched = [];
+            const missed = [];
+            
+            dayData.keywords.forEach(keyword => {
+                if (userTextLower.includes(keyword.toLowerCase())) {
+                    matched.push(keyword);
+                } else {
+                    missed.push(keyword);
+                }
+            });
+            
+            let baseScore = 40;
+            const pctMatched = matched.length / dayData.keywords.length;
+            baseScore += Math.round(pctMatched * 50);
+            baseScore += Math.min(8, Math.round(responseText.length / 80));
+            
+            const finalScore = Math.min(98, baseScore);
+            
+            let badgeClass = "bg-danger-subtle text-danger";
+            let headerText = "Review Needed";
+            if (finalScore >= 80) {
+                badgeClass = "bg-success-subtle text-success";
+                headerText = "Excellent Explanation!";
+            } else if (finalScore >= 60) {
+                badgeClass = "bg-warning-subtle text-warning";
+                headerText = "Competent Draft";
+            }
+            
+            let feedback = `<p><strong>Analysis:</strong> You scored <strong>${finalScore}%</strong> on this question. Your answer contains good details but can be enhanced.</p>`;
+            
+            if (matched.length > 0) {
+                feedback += `<p class="mb-2"><i class="bi bi-patch-check-fill text-success me-1"></i><strong>Key Concepts Covered:</strong> ${matched.map(w => `<code class="bg-light text-success px-1.5 py-0.5 rounded border small mx-0.5">${w}</code>`).join(' ')}</p>`;
+            } else {
+                feedback += `<p class="mb-2 text-warning"><i class="bi bi-exclamation-triangle-fill me-1"></i><strong>Key Concepts Covered:</strong> None. Try to include technical terms to impress your interviewer.</p>`;
+            }
+            
+            if (missed.length > 0) {
+                feedback += `<p class="mb-3"><i class="bi bi-info-circle-fill text-primary-custom me-1"></i><strong>Suggestions:</strong> Try to incorporate these keywords to raise your score: ${missed.map(w => `<code class="bg-light text-primary px-1.5 py-0.5 rounded border small mx-0.5">${w}</code>`).join(' ')}</p>`;
+            } else {
+                feedback += `<p class="mb-3 text-success"><i class="bi bi-star-fill me-1"></i><strong>Perfect Vocabulary!</strong> You covered all primary technical dimensions for this topic!</p>`;
+            }
+            
+            feedback += `<div class="p-2 border-start border-3 border-primary-custom bg-light small text-secondary mt-2">`;
+            if (finalScore >= 80) {
+                feedback += `<strong>Interviewer Perspective:</strong> Strong response. You demonstrated solid conceptual clarity and mapped the theoretical logic to concrete Python architecture keywords. Adding a brief code snippet in loops or scoping would secure an 'L4/L5' hire recommendation.`;
+            } else if (finalScore >= 60) {
+                feedback += `<strong>Interviewer Perspective:</strong> Clear foundational understanding, but lacks technical depth. Expand on the internal mechanics (e.g. references, time complexities, memory allocation details) rather than just stating functional usage.`;
+            } else {
+                feedback += `<strong>Interviewer Perspective:</strong> Your explanation is too generic. Technical screens require precise definitions of structural components. Focus on defining the terms listed under the suggestions block.`;
+            }
+            feedback += `</div>`;
+            
+            scoreBadge.className = `badge fs-6 px-3 py-1.5 rounded-pill ${badgeClass}`;
+            scoreBadge.innerText = `Score: ${finalScore}%`;
+            document.getElementById('eval-header-title').innerHTML = `<i class="bi bi-stars text-primary-custom me-1 animate-pulse"></i>AI Assessment: ${headerText}`;
+            feedbackDiv.innerHTML = feedback;
+            
+            evalResultDiv.classList.remove('d-none');
+            evalStatus.innerHTML = "<span class='text-success'><i class='bi bi-check-circle-fill me-1'></i> Grading complete!</span>";
+        }, 800);
+    }
+</script>
+{% endif %}
+{% endblock %}

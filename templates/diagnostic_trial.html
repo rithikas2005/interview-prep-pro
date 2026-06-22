@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+
+{% block title %}Free Trial Diagnostic - InterviewPrep Pro{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center py-5">
+    <div class="col-lg-8">
+        <div class="custom-card p-4 p-md-5 shadow animate-fade-in">
+            <div class="text-center mb-5">
+                <div class="badge bg-success mb-3 px-3 py-2 rounded-pill text-uppercase" style="font-size: 0.8rem; letter-spacing: 1px;">
+                    Free Trial Assessment
+                </div>
+                <h2 class="fw-bold mb-2">Automated Preparation Evaluator</h2>
+                <p class="text-secondary px-md-5">
+                    Welcome to your free trial! Complete this quick 5-question diagnostics test. We will analyze your coding condition and learning stability to automatically configure your 30-day preparation roadmap.
+                </p>
+            </div>
+            
+            <form action="{{ url_for('diagnostic_trial') }}" method="POST" id="diagnostic-form">
+                <input type="hidden" name="time_slot" value="{{ time_slot }}">
+                {% for q in questions %}
+                {% set outer_loop = loop %}
+                <!-- Question {{ outer_loop.index }} -->
+                <div class="mb-5 p-4 border rounded" style="background-color: rgba(var(--accent-rgb), 0.02); border-color: var(--border-color) !important;">
+                    <h6 class="fw-bold mb-3">
+                        <span class="text-primary-custom me-2">Q{{ outer_loop.index }}.</span> {{ q.question|safe }}
+                    </h6>
+                    <div class="vstack gap-2">
+                        {% for opt in q.options %}
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="q{{ outer_loop.index }}" id="q{{ outer_loop.index }}-{{ opt.value }}" value="{{ opt.value }}" required>
+                            <label class="form-check-label" for="q{{ outer_loop.index }}-{{ opt.value }}">{{ opt.label|safe }}</label>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endfor %}
+
+                <div class="text-center pt-2">
+                    <button type="submit" class="btn btn-success btn-lg px-5 py-3 fw-bold" style="background-color: var(--success); border: none;">
+                        <i class="bi bi-cpu-fill me-2"></i> Submit Answers & Generate My Roadmap
+                    </button>
+                    <small class="text-secondary d-block mt-3">We will automatically analyze your score to customize your 30-day prep tracking.</small>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

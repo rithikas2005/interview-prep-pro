@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+
+{% block title %}Welcome to InterviewPrep Pro - 30 Day Prep Tracker{% endblock %}
+
+{% block content %}
+<div class="container py-5 text-center">
+    <div class="row align-items-center py-5">
+        <div class="col-lg-8 mx-auto">
+            <div class="badge bg-primary-custom mb-3 px-3 py-2 rounded-pill text-uppercase animate-fade-in" style="font-size: 0.8rem; letter-spacing: 1px;">
+                Accelerate Your Career
+            </div>
+            <h1 class="display-3 fw-bold mb-4 animate-fade-in" style="font-family: var(--font-heading); background: linear-gradient(135deg, var(--accent-color), var(--success)); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
+                Land Your Dream Full Stack Job in 30 Days
+            </h1>
+            <p class="lead text-secondary mb-5 px-md-5 animate-fade-in" style="font-size: 1.2rem; line-height: 1.7;">
+                An intelligent preparation planner and tracker designed for students and freshers. Customize your roadmap, solve coding challenges, practice mock interviews, and monitor your progress with state-of-the-art analytics.
+            </p>
+            <div class="d-flex justify-content-center gap-3 animate-fade-in">
+                <a href="{{ url_for('register') }}" class="btn btn-primary-custom btn-lg px-4 py-3 shadow-lg">
+                    <i class="bi bi-rocket-takeoff-fill me-2"></i>Get Started Free
+                </a>
+                <a href="{{ url_for('login') }}" class="btn btn-secondary-custom btn-lg px-4 py-3">
+                    <i class="bi bi-box-arrow-in-right me-2"></i>Login to Dashboard
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Core Features Grid -->
+    <div class="row g-4 mt-5 text-start">
+        <div class="col-md-4">
+            <a href="{{ url_for('study_planner') if current_user.is_authenticated else url_for('roadmap_preview') }}" class="text-decoration-none">
+                <div class="custom-card h-100">
+                    <div class="card-icon mb-3">
+                        <i class="bi bi-calendar-range-fill"></i>
+                    </div>
+                    <h5 class="text-primary-custom">AI-Powered 30-Day Roadmap</h5>
+                    <p class="text-secondary mb-0" style="font-size: 0.95rem;">
+                        Generates a highly structured, day-by-day plan mapping out core Python, database concepts, Flask APIs, and DSA patterns based on your skill level.
+                    </p>
+                </div>
+            </a>
+        </div>
+        
+        <div class="col-md-4">
+            <a href="{{ url_for('coding_practice') }}" class="text-decoration-none">
+                <div class="custom-card h-100">
+                    <div class="card-icon mb-3">
+                        <i class="bi bi-code-square"></i>
+                    </div>
+                    <h5 class="text-primary-custom">Coding Challenges</h5>
+                    <p class="text-secondary mb-0" style="font-size: 0.95rem;">
+                        Practice SQL joins, Python algorithm scripts, and data structure implementations. Track code submissions with difficulty rankings.
+                    </p>
+                </div>
+            </a>
+        </div>
+        
+        <div class="col-md-4">
+            <a href="{{ url_for('mock_interview') }}" class="text-decoration-none">
+                <div class="custom-card h-100">
+                    <div class="card-icon mb-3">
+                        <i class="bi bi-person-video3"></i>
+                    </div>
+                    <h5 class="text-primary-custom">Mock Interview Simulators</h5>
+                    <p class="text-secondary mb-0" style="font-size: 0.95rem;">
+                        Conduct timed interactive technical and behavioral (HR) interviews. Instantly calculate scores and review detailed answers.
+                    </p>
+                </div>
+            </a>
+        </div>
+ 
+        <div class="col-md-4">
+            <a href="{{ url_for('task_manager') if current_user.is_authenticated else url_for('register') }}" class="text-decoration-none">
+                <div class="custom-card h-100">
+                    <div class="card-icon mb-3">
+                        <i class="bi bi-journal-text"></i>
+                    </div>
+                    <h5 class="text-primary-custom">Note taking & Task Board</h5>
+                    <p class="text-secondary mb-0" style="font-size: 0.95rem;">
+                        Manage custom study notes with labels. Create, prioritize, filter, and schedule custom tasks to stay organized.
+                    </p>
+                </div>
+            </a>
+        </div>
+ 
+        <div class="col-md-4">
+            <a href="{{ url_for('analytics') }}" class="text-decoration-none">
+                <div class="custom-card h-100">
+                    <div class="card-icon mb-3">
+                        <i class="bi bi-pie-chart-fill"></i>
+                    </div>
+                    <h5 class="text-primary-custom">Analytics & Insights</h5>
+                    <p class="text-secondary mb-0" style="font-size: 0.95rem;">
+                        Visualize study hours, completion rates, and strengths/weaknesses using responsive pie charts.
+                    </p>
+                </div>
+            </a>
+        </div>
+  
+        <div class="col-md-4">
+            <a href="{{ url_for('reports_page') if current_user.is_authenticated else url_for('register') }}" class="text-decoration-none">
+                <div class="custom-card h-100">
+                    <div class="card-icon mb-3">
+                        <i class="bi bi-file-earmark-arrow-down-fill"></i>
+                    </div>
+                    <h5 class="text-primary-custom">Downloadable Reports</h5>
+                    <p class="text-secondary mb-0" style="font-size: 0.95rem;">
+                        Export PDF readiness reports and Excel spreadsheets summarizing your preparation path, hours, and test performances.
+                    </p>
+                </div>
+            </a>
+        </div>
+    </div>
+
+    <!-- Certifications Section -->
+    <div class="custom-card mt-5 p-4 text-start">
+        <div class="d-flex align-items-center mb-3">
+            <div class="card-icon me-3" style="font-size: 2rem; color: var(--accent-color);">
+                <i class="bi bi-award-fill"></i>
+            </div>
+            <div>
+                <h4 class="fw-bold mb-1 text-primary-custom" id="certifications-heading">Prep Certifications Reference</h4>
+                <p class="text-secondary mb-0 small">Align your 30-day prep with industry credentials</p>
+            </div>
+        </div>
+        <div class="row g-4">
+            <div class="col-lg-6">
+                <p class="text-secondary mb-3" style="font-size: 0.95rem; line-height: 1.6;">
+                    Our preplanned Python preparation roadmap is designed to cover the core syllabus required by standard industry exams. Once you complete 100% of the daily study schedules, checklist tasks, and mock assessments, you'll earn a verified **InterviewPrep Pro Completion Certificate**.
+                </p>
+                <div class="d-flex align-items-center gap-2 text-success fw-medium small mb-2">
+                    <i class="bi bi-patch-check-fill text-success"></i> 30 Days of Structured Practice Tracking
+                </div>
+                <div class="d-flex align-items-center gap-2 text-success fw-medium small mb-4">
+                    <i class="bi bi-patch-check-fill text-success"></i> Standardized Coding & System Design Syllabus
+                </div>
+                <a href="{{ url_for('register') }}" class="btn btn-outline-primary btn-sm px-4 py-2">
+                    Start Tracker to Earn Certificate
+                </a>
+            </div>
+            <div class="col-lg-6">
+                <h6 class="fw-bold mb-3">Common Python Reference Certifications (Google Searchable)</h6>
+                <div class="vstack gap-2">
+                    <div class="d-flex justify-content-between align-items-center p-2.5 rounded bg-body-tertiary border" style="font-size: 0.88rem;">
+                        <span><strong class="text-dark-emphasis">PCEP™</strong> – Certified Entry-Level Python Programmer</span>
+                        <a href="https://www.google.com/search?q=PCEP+Certified+Entry-Level+Python+Programmer" target="_blank" class="btn btn-outline-secondary btn-sm py-0.5 px-2.5" style="font-size: 0.8rem;">
+                            <i class="bi bi-search me-1"></i> Search Google
+                        </a>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center p-2.5 rounded bg-body-tertiary border" style="font-size: 0.88rem;">
+                        <span><strong class="text-dark-emphasis">PCAP™</strong> – Certified Associate in Python Programming</span>
+                        <a href="https://www.google.com/search?q=PCAP+Certified+Associate+in+Python+Programming" target="_blank" class="btn btn-outline-secondary btn-sm py-0.5 px-2.5" style="font-size: 0.8rem;">
+                            <i class="bi bi-search me-1"></i> Search Google
+                        </a>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center p-2.5 rounded bg-body-tertiary border" style="font-size: 0.88rem;">
+                        <span><strong class="text-dark-emphasis">Google IT Automation</strong> with Python Professional Certificate</span>
+                        <a href="https://www.google.com/search?q=Google+IT+Automation+with+Python+Professional+Certificate" target="_blank" class="btn btn-outline-secondary btn-sm py-0.5 px-2.5" style="font-size: 0.8rem;">
+                            <i class="bi bi-search me-1"></i> Search Google
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

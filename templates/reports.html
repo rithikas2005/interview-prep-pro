@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+
+{% block title %}Reports - InterviewPrep Pro{% endblock %}
+
+{% block header_title %}Downloadable Reports{% endblock %}
+
+{% block content %}
+{% if not current_user.setup_completed %}
+<!-- Warning Banner for Unconfigured Setup -->
+<div class="row">
+    <div class="col-12 animate-fade-in">
+        <div class="custom-card text-center py-5">
+            <i class="bi bi-file-earmark-lock text-muted" style="font-size: 4rem;"></i>
+            <h3 class="mt-4 fw-bold">Reports Locked</h3>
+            <p class="text-secondary mb-4">Complete the interview setup to record study timelines and export progress reports.</p>
+            <a href="{{ url_for('setup') }}" class="btn btn-primary-custom"><i class="bi bi-sliders me-2"></i>Configure Setup</a>
+        </div>
+    </div>
+</div>
+{% else %}
+<div class="row g-4 animate-fade-in">
+    <!-- Left Column: Export Actions -->
+    <div class="col-lg-4">
+        <div class="custom-card mb-4 text-center py-4">
+            <div class="card-icon mx-auto mb-3" style="background-color: rgba(239, 68, 68, 0.1); color: var(--danger);">
+                <i class="bi bi-file-earmark-pdf-fill" style="font-size: 1.5rem;"></i>
+            </div>
+            <h5 class="fw-bold mb-2">Progress Report (PDF)</h5>
+            <p class="text-secondary small mb-4 px-3" style="line-height: 1.5;">
+                Generates a clean PDF document including study plan metrics, daily hours log, mock interview results, and readiness scores.
+            </p>
+            <form action="{{ url_for('generate_report_route', format_type='pdf') }}" method="POST">
+                <button type="submit" class="btn btn-danger w-75 py-2 fw-semibold" style="background-color: var(--danger); border: none;">
+                    <i class="bi bi-file-earmark-arrow-down-fill me-1"></i> Export PDF Report
+                </button>
+            </form>
+        </div>
+        
+        <div class="custom-card text-center py-4">
+            <div class="card-icon mx-auto mb-3" style="background-color: rgba(16, 185, 129, 0.1); color: var(--success);">
+                <i class="bi bi-file-earmark-excel-fill" style="font-size: 1.5rem;"></i>
+            </div>
+            <h5 class="fw-bold mb-2">Study Schedule Data (Excel)</h5>
+            <p class="text-secondary small mb-4 px-3" style="line-height: 1.5;">
+                Generates a detailed spreadsheet containing tasks checklist state, study timeline completion, and submissions logs.
+            </p>
+            <form action="{{ url_for('generate_report_route', format_type='excel') }}" method="POST">
+                <button type="submit" class="btn btn-success w-75 py-2 fw-semibold" style="background-color: var(--success); border: none;">
+                    <i class="bi bi-file-earmark-arrow-down-fill me-1"></i> Export Excel Data
+                </button>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Right Column: Export History -->
+    <div class="col-lg-8">
+        <div class="custom-card h-100">
+            <h5 class="fw-bold mb-3"><i class="bi bi-folder-fill text-warning me-2"></i>Generated Files History</h5>
+            <p class="text-secondary small mb-4">View and re-download previously generated documents.</p>
+            
+            <div style="max-height: 400px; overflow-y: auto;">
+                {% if reports %}
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle" style="color: var(--text-primary);">
+                            <thead>
+                                <tr class="text-secondary" style="font-size: 0.82rem; border-color: var(--border-color);">
+                                    <th>File Name</th>
+                                    <th>Format</th>
+                                    <th>Export Date</th>
+                                    <th class="text-end">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for rep in reports %}
+                                <tr style="border-color: var(--border-color);">
+                                    <td class="fw-semibold">{{ rep.report_name }}</td>
+                                    <td>
+                                        {% if rep.report_type == 'PDF' %}
+                                        <span class="badge bg-danger-subtle text-danger">PDF</span>
+                                        {% else %}
+                                        <span class="badge bg-success-subtle text-success">Excel</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-secondary small">{{ rep.created_at.strftime('%d %b %Y, %I:%M %p') }}</td>
+                                    <td class="text-end">
+                                        <a href="{{ url_for('download_report', report_id=rep.id) }}" class="btn btn-outline-secondary btn-sm me-1">
+                                            <i class="bi bi-download"></i> Download
+                                        </a>
+                                        <form action="{{ url_for('delete_report', report_id=rep.id) }}" method="POST" class="d-inline" onsubmit="return confirm('Delete this file from history?');">
+                                            <button type="submit" class="btn btn-outline-danger btn-sm border-0">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </form>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="text-center py-5 text-secondary">
+                        <i class="bi bi-file-earmark-arrow-up text-muted" style="font-size: 3rem;"></i>
+                        <p class="mb-0 mt-3 small">No reports generated yet. Click an export button on the left to create one.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

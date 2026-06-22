@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+
+{% block title %}Roadmap Syllabus Preview - InterviewPrep Pro{% endblock %}
+
+{% block content %}
+<div class="container py-4 animate-fade-in">
+    <!-- Hero Header -->
+    <div class="custom-card p-4 p-md-5 text-center mb-4" style="background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.08), rgba(var(--accent-rgb), 0.01));">
+        <h1 class="display-5 fw-bold mb-3" style="font-family: var(--font-heading); color: var(--accent-color);">
+            30-Day Full Stack Syllabus Schedule
+        </h1>
+        <p class="lead text-secondary mb-4 px-md-5" style="font-size: 1.1rem; line-height: 1.6;">
+            Accelerate from basic Python syntax to indepth project-level development. This syllabus tracks exactly <strong>2 hours of practice per day</strong>. View the schedule below and take the free diagnostic trial to profile your learning capability and auto-build your planner.
+        </p>
+        
+        <div class="d-flex justify-content-center gap-3 align-items-center mb-3">
+            <span class="badge bg-primary-custom p-2" style="font-size: 0.9rem;"><i class="bi bi-clock-history me-1"></i> 2.0 Hrs Practice / Day</span>
+            <span class="badge bg-secondary text-dark p-2" style="font-size: 0.9rem;"><i class="bi bi-calendar3 me-1"></i> Starting Today: {{ start_date.strftime('%d %b, %Y') }}</span>
+        </div>
+        
+        <a href="{{ url_for('trial_diagnostic') }}" id="cta-top" class="btn btn-success btn-lg px-4 py-3 fw-bold mt-2" style="background-color: var(--success); border: none; box-shadow: 0 10px 15px -3px rgba(16, 185, 129, 0.2);">
+            <i class="bi bi-play-circle-fill me-2"></i> Start Free Trial Diagnostic Test
+        </a>
+    </div>
+
+    <!-- Syllabus Track Columns -->
+    <div class="row g-4">
+        <!-- Week 1 -->
+        <div class="col-md-6 col-lg-3">
+            <div class="custom-card h-100 p-3">
+                <div class="badge bg-primary-custom mb-2">Week 1</div>
+                <h5 class="fw-bold mb-2 text-primary-custom">Python Basics</h5>
+                <p class="text-secondary small mb-3">Learn syntax, variables, lists, dicts, and functions.</p>
+                <hr class="my-2" style="border-color: var(--border-color);">
+                <ul class="list-unstyled small vstack gap-1.5 text-secondary">
+                    <li class="preview-day-item" onclick="showUnlockModal('Day 1: Variables & Data Types')"><i class="bi bi-calendar-event me-2 text-primary-custom"></i>Day 1: Variables & Data Types</li>
+                    <li class="preview-day-item" onclick="showUnlockModal('Day 2: Operators & Expressions')"><i class="bi bi-calendar-event me-2 text-primary-custom"></i>Day 2: Operators & Expressions</li>
+                    <li class="preview-day-item" onclick="showUnlockModal('Day 3: Conditional Logic')"><i class="bi bi-calendar-event me-2 text-primary-custom"></i>Day 3: Conditional Logic</li>
+                    <li class="preview-day-item" onclick="showUnlockModal('Day 4: Loops & Control Flow')"><i class="bi bi-calendar-event me-2 text-primary-custom"></i>Day 4: Loops & Control Flow</li>
+                    <li class="preview-day-item" onclick="showUnlockModal('Day 5: Functions & Variable Scope')"><i class="bi bi-calendar-event me-2 text-primary-custom"></i>Day 5: Functions & Variable Scope</li>
+                    <li class="preview-day-item" onclick="showUnlockModal('Day 6: String Manipulations')"><i class="bi bi-calendar-event me-2 text-primary-custom"></i>Day 6: String Manipulations</li>
+                    <li class="preview-day-item" onclick="showUnlockModal('Day 7: Lists, Tuples & Dicts')"><i class="bi bi-calendar-event me-2 text-primary-custom"></i>Day 7: Lists, Tuples & Dicts</li>
+                </ul>
+            </div>
+        </div>
+        
+        <!-- Week 2 -->
+        <div class="col-md-6 col-lg-3">
+            <div class="custom-card h-100 p-3">
+                <div class="badge bg-info-subtle text-info mb-2">Week 2</div>
+                <h5 class="fw-bold mb-2 text-info">Advanced Python</h5>
+                <p class="text-secondary small mb-3">OOP models, inheritance, custom exceptions, SQL queries.</p>
+                <hr class="my-2" style="border-color: var(--border-color);">
+                <ul class="list-unstyled small vstack gap-1.5 text-secondary">
+                    <li class="preview-day-item" onclick="showUnlockModal('Day 8: Classes & Objects')"><i class="bi bi-calendar-event me-2 text-info"></i>Day 8: Classes & Objects</li>
+                    <li class="preview-day-item" onclick="showUnlockModal('Day 9: Inheritance & Polymorphism')"><i class="bi bi-calendar-event me-2 text-info"></i>Day 9: Inheritance & Polymorphism</li>
+                    <li class="preview-day-item" onclick="showUnlockModal('Day 10: Try/Except Handling')"><i class="bi bi-calendar-event me-2 text-info"></i>Day 10: Try/Except Handling</li>
+                    <li class="preview-day-item" onclick="showUnlockModal('Day 11: File Context Managers')"><i class="bi bi-calendar-event me-2 text-info"></i>Day 11: File Context Managers</li>
+                    <li class="preview-day-item" onclick="showUnlockModal('Day 12: Modules & Packaged Imports')"><i class="bi bi-calendar-event me-2 text-info"></i>Day 12: Modules & Packaged Imports</li>
+                    <li class="preview-day-item" onclick="showUnlockModal('Day 13: SQL CRUD Basics')"><i class="bi bi-calendar-event me-2 text-info"></i>Day 13: SQL CRUD Basics</li>
+                    <li class="preview-day-item" onclick="showUnlockModal('Day 14: SQL Table Joins')"><i class="bi bi-calendar-event me-2 text-info"></i>Day 14: SQL Table Joins</li>
+                    <li class="preview-day-item" onclick="showUnlockModal('Day 15: Schema Normalization')"><i class="bi bi-calendar-event me-2 text-info"></i>Day 15: Schema Normalization</li>
+                </ul>
+            </div>
+        </div>
+        
+        <!-- Week 3 -->
+        <div class="col-md-6 col-lg-3">
+            <div class="custom-card h-100 p-3">
+                <div class="badge bg-success-subtle text-success mb-2">Week 3</div>
+                <h5 class="fw-bold mb-2 text-success">Full Stack MVC</h5>
+                <p class="text-secondary small mb-3">Project Level: HTML/CSS, JS, Bootstrap grid, Flask endpoints.</p>
+                <hr class="my-2" style="border-color: var(--border-color);">
+                <ul class="list-unstyled small vstack gap-1.5 text-secondary">
+                    <li class="preview-day-item" onclick="showUnlockModal('Day 16: HTML structural tags')"><i class="bi bi-calendar-event me-2 text-success"></i>Day 16: HTML structural tags</li>
+                    <li class="preview-day-item" onclick="showUnlockModal('Day 17: CSS Flexbox layouts')"><i class="bi bi-calendar-event me-2 text-success"></i>Day 17: CSS Flexbox layouts</li>
+                    <li class="preview-day-item" onclick="showUnlockModal('Day 18: JS DOM & Fetch actions')"><i class="bi bi-calendar-event me-2 text-success"></i>Day 18: JS DOM & Fetch actions</li>
+                    <li class="preview-day-item" onclick="showUnlockModal('Day 19: Bootstrap UI layouts')"><i class="bi bi-calendar-event me-2 text-success"></i>Day 19: Bootstrap UI layouts</li>
+                    <li class="preview-day-item" onclick="showUnlockModal('Day 20: Flask Web routing')"><i class="bi bi-calendar-event me-2 text-success"></i>Day 20: Flask Web routing</li>
+                    <li class="preview-day-item" onclick="showUnlockModal('Day 21: REST API JSON feeds')"><i class="bi bi-calendar-event me-2 text-success"></i>Day 21: REST API JSON feeds</li>
+                    <li class="preview-day-item" onclick="showUnlockModal('Day 22: SQLAlchemy Integration')"><i class="bi bi-calendar-event me-2 text-success"></i>Day 22: SQLAlchemy Integration</li>
+                    <li class="preview-day-item" onclick="showUnlockModal('Day 23: Login Session cookies')"><i class="bi bi-calendar-event me-2 text-success"></i>Day 23: Login Session cookies</li>
+                </ul>
+            </div>
+        </div>
+        
+        <!-- Week 4 -->
+        <div class="col-md-6 col-lg-3">
+            <div class="custom-card h-100 p-3">
+                <div class="badge bg-warning-subtle text-warning mb-2">Week 4</div>
+                <h5 class="fw-bold mb-2 text-warning">Technical &amp; System</h5>
+                <p class="text-secondary small mb-3">DSA algorithms, mock interview prep, and final project review.</p>
+                <hr class="my-2" style="border-color: var(--border-color);">
+                <ul class="list-unstyled small vstack gap-1.5 text-secondary">
+                    <li class="preview-day-item" onclick="showUnlockModal('Day 24: Array & Search DSA')"><i class="bi bi-calendar-event me-2 text-warning"></i>Day 24: Array & Search DSA</li>
+                    <li class="preview-day-item" onclick="showUnlockModal('Day 25: Sorting & Stack algorithms')"><i class="bi bi-calendar-event me-2 text-warning"></i>Day 25: Sorting & Stack algorithms</li>
+                    <li class="preview-day-item" onclick="showUnlockModal('Day 26: Core Technical questions')"><i class="bi bi-calendar-event me-2 text-warning"></i>Day 26: Core Technical questions</li>
+                    <li class="preview-day-item" onclick="showUnlockModal('Day 27: HR STAR behavioral prep')"><i class="bi bi-calendar-event me-2 text-warning"></i>Day 27: HR STAR behavioral prep</li>
+                    <li class="preview-day-item" onclick="showUnlockModal('Day 28: ATS Resume Review')"><i class="bi bi-calendar-event me-2 text-warning"></i>Day 28: ATS Resume Review</li>
+                    <li class="preview-day-item" onclick="showUnlockModal('Day 29: Simulator Mock interview')"><i class="bi bi-calendar-event me-2 text-warning"></i>Day 29: Simulator Mock interview</li>
+                    <li class="preview-day-item" onclick="showUnlockModal('Day 30: Final MVC Project Review')"><i class="bi bi-calendar-event me-2 text-warning"></i>Day 30: Final MVC Project Review</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Onboarding Modal to Unlock Full Planner -->
+<div class="modal fade" id="unlockPlanModal" tabindex="-1" aria-labelledby="unlockPlanModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden" style="background-color: var(--bg-secondary);">
+            <div class="modal-header border-0 bg-primary-custom text-white p-3.5 d-flex justify-content-between align-items-center">
+                <h5 class="modal-title fw-bold" id="unlockPlanModalLabel"><i class="bi bi-stars me-1.5"></i>Unlock Study Planner</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4 text-center">
+                <i class="bi bi-journal-bookmark text-primary-custom mb-3 animate-pulse" style="font-size: 3.5rem; display: inline-block;"></i>
+                <h5 class="fw-bold mb-2 text-primary-custom" id="modal-day-title">Unlock Day Schedule</h5>
+                <p class="text-secondary mb-4" style="font-size: 0.95rem; line-height: 1.65;">
+                    To view this study day's theoretical class lecture, simulated AI voice tutor lesson, YouTube code walkthroughs, and technical interview sandbox, please complete the free capability diagnostic test first.
+                </p>
+                <div class="d-flex flex-column gap-2">
+                    <a href="{{ url_for('trial_diagnostic') }}" class="btn btn-success py-2.5 fw-semibold text-white border-0 shadow-sm" style="background-color: var(--success);">
+                        <i class="bi bi-lightning-charge-fill me-1.5"></i>Start Free Trial Diagnostic Test
+                    </a>
+                    <button type="button" class="btn btn-secondary-custom py-2.5 fw-semibold" data-bs-dismiss="modal">
+                        Maybe Later
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% block styles %}
+<style>
+    .preview-day-item {
+        cursor: pointer;
+        transition: all 0.2s ease;
+        padding: 0.35rem 0.6rem;
+        border-radius: 8px;
+    }
+    .preview-day-item:hover {
+        background-color: rgba(var(--accent-rgb), 0.06);
+        color: var(--accent-color) !important;
+        transform: translateX(4px);
+    }
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function showUnlockModal(dayTitle) {
+        document.getElementById('modal-day-title').innerText = "Unlock " + dayTitle;
+        const myModal = new bootstrap.Modal(document.getElementById('unlockPlanModal'));
+        myModal.show();
+    }
+</script>
+{% endblock %}
+{% endblock %}
